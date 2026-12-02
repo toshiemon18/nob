@@ -1,8 +1,6 @@
 [settings]
 idiomatic_version_file_enable_tools = ["ruby"]
-
-[tasks]
-output = "interleave"
+task.output = "interleave"
 
 [tools]
 gh = "latest"
