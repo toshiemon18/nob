@@ -67,7 +67,7 @@ require("nob").setup({
 | `:NobFollow` | `require("nob").follow()` | カーソル下のリンクへジャンプする（下） |
 
 - 既定のキーマップは張らない。利用者が Lua API を割り当てる
-- vault のルートは、最初に `:Nob*` を使ったときに `nob config --vault` で問い合わせ、セッションの間キャッシュする。`setup` では nob を呼ばない（起動時間を増やさない）
+- vault のルートは、要るとき（`:NobFollow` の候補を vault 相対で見せるとき）に初めて `nob config --vault` で問い合わせ、セッションの間キャッシュする。`:NobDaily` / `:NobCreate` は vault を使わないので問い合わせない（2026-12-20）。`setup` では nob を呼ばない（起動時間を増やさない）
 - nob が見つからない、終了コードが 0 以外: stderr の `Error: ` の行（なければ stderr 全体）を `vim.notify` の ERROR で出す
 - `Warning: ` の行は WARN で出し、処理は続ける
 
@@ -104,6 +104,6 @@ require("nob").setup({
 
 - [x] **P1**: `nob create --link`（CLI、spec、design.md、README、`generate:typesig`）
 - [x] **P2**: プラグインの骨格（`lua/nob/`、`setup`、nob を呼ぶ層、vault のキャッシュ、エラーの通知）とテストの土台（mini.test、`mise run test:nvim`）、CI の Neovim ジョブ
-- [ ] **P3**: `:NobDaily` / `:NobCreate`
+- [x] **P3**: `:NobDaily` / `:NobCreate`
 - [ ] **P4**: `:NobFollow`（解決・曖昧・未解決からの作成）
 - [ ] **P5**: README と design.md の「Neovim連携」を、この計画の内容に合わせる
