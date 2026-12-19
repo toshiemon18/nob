@@ -18,9 +18,15 @@ module Nob
       puts(Nob::VERSION)
     end
 
-    desc "create TITLE", "Create a new note under the vault"
+    desc "create [TITLE]", "Create a new note under the vault, titled TITLE or named by --link"
     method_option :dir, aliases: "-d", type: :string, desc: "Subdirectory under vault (e.g. projects, daily/2026)"
     method_option :force, aliases: "-f", type: :boolean, default: false, desc: "Backup existing file and recreate"
+    method_option :link, type: :string, desc: "Create the note an unresolved [[link]] points to, instead of TITLE"
+    method_option(
+      :from,
+      type: :string,
+      desc: "Note the --link is written in, absolute or vault-relative (default: the vault root)"
+    )
     method_option :porcelain, type: :boolean, default: false, desc: "Print only the absolute path of the note"
     method_option(
       :template,
@@ -28,9 +34,9 @@ module Nob
       type: :string,
       desc: "Vault-relative template path (overrides #{Nob::Config::Keys::NOTE_TEMPLATE})"
     )
-    def create(title)
+    def create(title = nil)
       config = load_config
-      path = Nob::Vault.path_for(config.vault, options[:dir], "#{title}.md")
+      title, path = create_target!(config.vault, title)
       now = Time.now
       raw_template, source = if options[:template]
         [options[:template], "--template"]
@@ -211,6 +217,27 @@ module Nob
         end
 
         config
+      end
+
+      # create で作るノートの [タイトル, 絶対パス]。TITLE と --link のどちらか一方から決める
+      def create_target!(vault, title)
+        raw = options[:link]
+        raise Nob::Error, "specify either TITLE or --link" if title.nil? == raw.nil?
+
+        if raw.nil?
+          raise Nob::Error, "--from can only be used with --link" if options[:from]
+
+          return [title, Nob::Vault.path_for(vault, options[:dir], "#{title}.md")]
+        end
+
+        raise Nob::Error, "--dir cannot be used with --link" if options[:dir]
+
+        link = Nob::Links.parse(raw)
+        raise Nob::Error, "expected a single [[link]]: #{raw}" unless link
+        raise Nob::Error, "not a note link: #{raw}" if Nob::Links.attachment?(link.target)
+
+        relative = Nob::Links.note_path(link.target, from: resolve_from!(vault, options[:from]))
+        [File.basename(relative, ".md"), Nob::Vault.path_for(vault, relative)]
       end
 
       def render_create_content(title, date)

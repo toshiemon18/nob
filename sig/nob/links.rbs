@@ -9,8 +9,11 @@ module Nob
     Nob::Links::FENCE: Regexp
     Nob::Links::FRONTMATTER: untyped
     Nob::Links::INLINE_CODE: Regexp
+    Nob::Links::ATTACHMENT_EXTENSIONS: Array[String]
     def self.extract: (untyped) -> untyped
     def self.parse: (untyped) -> nil
+    def self.attachment?: (untyped) -> bool
+    def self.note_path: (untyped, from: untyped) -> String
     def self.body_start: (untyped) -> Integer
     def self.links_in: (untyped, untyped) -> untyped
   end

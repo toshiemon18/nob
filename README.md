@@ -55,6 +55,7 @@ template = "templates/note.md"   # nob create 用。vault 相対。省略時は 
 | コマンド | 説明 |
 |----------|------|
 | `nob create TITLE [--dir DIR] [--force] [--template PATH]` | ノートを作る。`--force` は既存ファイルをバックアップしてから作り直す。`--template`（`-t`）はその回だけ使うテンプレート |
+| `nob create --link LINK [--from PATH]` | 未解決のリンクの先にノートを作る。`/` を含まないリンクは `--from` のノートと同じディレクトリに、含むリンクは vault 直下からのパスに作る。画像などの添付を指すリンクはエラーになる |
 | `nob list [--prefix PATH]` | vault 内のノートを vault 相対パスで 1 行ずつ出力する |
 | `nob show TITLE` | ノートのパス、サイズ、文字数、frontmatter、リンクとその解決先を表示する。TITLE は大文字と小文字を区別しない |
 | `nob links --unresolved` | vault 全体で、解決できないリンクと曖昧なリンクを `path:line: [[link]]` の形で出力する |

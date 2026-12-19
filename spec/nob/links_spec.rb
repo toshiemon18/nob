@@ -115,4 +115,38 @@ RSpec.describe Nob::Links do
       end
     end
   end
+
+  describe ".attachment?" do
+    it "is true for an extension Obsidian treats as an attachment, ignoring case" do
+      ["diagram.png", "photo.JPG", "paper.pdf", "board.canvas", "assets/clip.mp4"].each do |target|
+        expect(described_class.attachment?(target)).to(be(true), "expected true for #{target.inspect}")
+      end
+    end
+
+    it "is false for a note name, with or without .md or another dot" do
+      ["Plan", "Plan.md", "v1.2", "Mr. Smith", "projects/2026.12"].each do |target|
+        expect(described_class.attachment?(target)).to(be(false), "expected false for #{target.inspect}")
+      end
+    end
+  end
+
+  describe ".note_path" do
+    it "places a link without / next to the note it is written in" do
+      expect(described_class.note_path("New", from: "daily/2026-12-20.md")).to(eq("daily/New.md"))
+    end
+
+    it "places it at the vault root when written in a note at the root" do
+      expect(described_class.note_path("New", from: ".")).to(eq("New.md"))
+      expect(described_class.note_path("New", from: "Hub.md")).to(eq("New.md"))
+    end
+
+    it "takes a link with / as a path from the vault root" do
+      expect(described_class.note_path("projects/New", from: "daily/2026-12-20.md")).to(eq("projects/New.md"))
+    end
+
+    it "does not double a trailing .md" do
+      expect(described_class.note_path("New.md", from: ".")).to(eq("New.md"))
+      expect(described_class.note_path("projects/New.md", from: ".")).to(eq("projects/New.md"))
+    end
+  end
 end
