@@ -16,3 +16,6 @@
 .claude/settings.local.json
 .cursor/
 .ruby-lsp/
+
+# Neovim プラグインのテストが取ってくる依存（mise run test:nvim）
+/deps/
