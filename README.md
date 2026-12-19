@@ -1,6 +1,6 @@
 # nob
 
-Obsidian の vault をそのまま管理対象にして、CLI（と、今後は Neovim）からノートを操作するためのツールです。ノートは素の Markdown ファイルで、メタデータは YAML frontmatter で持ちます。
+Obsidian の vault をそのまま管理対象にして、CLI と Neovim からノートを操作するためのツールです。ノートは素の Markdown ファイルで、メタデータは YAML frontmatter で持ちます。
 
 設計の詳細は [docs/design.md](docs/design.md) を参照してください。
 
@@ -67,6 +67,36 @@ template = "templates/note.md"   # nob create 用。vault 相対。省略時は 
 `create` と `daily` は、`--porcelain` を付けるとノートの絶対パスだけを 1 行出力します。Neovim などのスクリプトから呼ぶときに使います。
 
 書き込み先は vault 内に限られます。vault の外を指すパスや絶対パスを渡すと、`Error:` を出して終了コード 1 で終わります。
+
+## Neovim
+
+このリポジトリはそのまま Neovim のプラグインとして読み込めます（Neovim 0.10 以上）。nob はサブプロセスとして呼ぶので、先に CLI をインストールし、`nob` を `PATH` に置いてください。vault は `nob config --vault` から読むので、プラグインの側では設定しません。
+
+```lua
+-- lazy.nvim の例
+{
+  "toshiemon18/nob",
+  cmd = { "NobDaily", "NobCreate", "NobFollow" },
+  opts = {
+    cmd = { "nob" }, -- nob の起動コマンド。gem にせず使うなら { "bundle", "exec", "/path/to/nob/exe/nob" } など
+  },
+}
+```
+
+| コマンド | Lua API | 説明 |
+|---|---|---|
+| `:NobDaily` | `require("nob").daily()` | 今日のデイリーノートを開く。なければ作る |
+| `:NobCreate {title}` | `require("nob").create(title)` | vault 直下にノートを作って開く。空白を含むタイトルもそのまま渡せる |
+| `:NobFollow` | `require("nob").follow()` | カーソル下の `[[link]]` へジャンプする。候補が複数なら選ばせ、未解決なら確かめてからリンクを書いたノートの隣に作る |
+
+既定のキーマップは張りません。必要なら自分で割り当ててください。
+
+```lua
+vim.keymap.set("n", "<leader>nd", require("nob").daily, { desc = "nob: daily note" })
+vim.keymap.set("n", "<leader>nf", require("nob").follow, { desc = "nob: follow link" })
+```
+
+nob のエラー（`Error: `）と警告（`Warning: `）は `vim.notify` で出します。
 
 ## 開発
 

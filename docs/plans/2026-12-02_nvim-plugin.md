@@ -1,7 +1,7 @@
 ---
 title: Neovim プラグイン（フェーズ 1）
 slug: nvim-plugin
-status: planning
+status: reviewing
 created: 2026-12-02
 updated: 2026-12-20
 ---
@@ -106,4 +106,4 @@ require("nob").setup({
 - [x] **P2**: プラグインの骨格（`lua/nob/`、`setup`、nob を呼ぶ層、vault のキャッシュ、エラーの通知）とテストの土台（mini.test、`mise run test:nvim`）、CI の Neovim ジョブ
 - [x] **P3**: `:NobDaily` / `:NobCreate`
 - [x] **P4**: `:NobFollow`（解決・曖昧・未解決からの作成）
-- [ ] **P5**: README と design.md の「Neovim連携」を、この計画の内容に合わせる
+- [x] **P5**: README と design.md の「Neovim連携」を、この計画の内容に合わせる

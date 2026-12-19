@@ -432,10 +432,37 @@ nob create --link '[[New#見出し|別名]]' --from daily/2024-03-27.md [--porce
   - nobのバージョン管理がNeovimと独立する
   - CLIとして単体でデバッグできる
 
+### プラグイン（フェーズ 1）
+
+プラグインはこのリポジトリの `lua/` と `plugin/` に置く。CLI と同じ PR で変えられ、バージョンもずれない。経緯は `docs/plans/2026-12-02_nvim-plugin.md`。
+
+- Neovim 0.10 以上（`vim.system` を使う）。nob は同期で呼ぶ（`vim.system():wait()`）
+- `require("nob").setup({ cmd = { "nob" } })`。`cmd` は nob の起動コマンドで、`bundle exec` などに変えられる。`setup` では nob を呼ばない
+- vault の設定はプラグインに持たせない。要るときに `nob config --vault` に問い合わせ、セッションの間キャッシュする
+- リンクの解釈（ターゲットの取り出し、解決、作る場所）は CLI が持つ。プラグインはカーソル下のリンク文字列を取り出して渡し、結果を開くだけ
+- 人間向けの文言には依存しない。stdout は `--porcelain` か `resolve` の行数で読み、stderr の `Error: ` は ERROR、`Warning: ` は WARN で `vim.notify` に流す。`Error: ` の行がなければ stderr 全体を出す
+- 既定のキーマップは張らない。利用者が Lua API を割り当てる
+
+| コマンド | Lua API | 振る舞い |
+|---|---|---|
+| `:NobDaily` | `require("nob").daily()` | `nob daily --porcelain` の出力を `:edit` |
+| `:NobCreate {title}` | `require("nob").create(title)` | `nob create {title} --porcelain` の出力を `:edit`。vault 直下に作る |
+| `:NobFollow` | `require("nob").follow()` | カーソル下のリンクへジャンプする |
+
+`:NobFollow` はカーソル位置を含む `[[...]]` か `![[...]]` を `nob resolve <link> --from <バッファのパス>` に渡し（名前のないバッファでは `--from` を省く）、出力の行数で分ける。
+
+| 出力 | 振る舞い |
+|---|---|
+| 1 行（解決） | そのパスを `:edit` |
+| 2 行以上（曖昧） | `vim.ui.select` で選ばせて `:edit`。候補は vault 相対パスで見せる |
+| 空（未解決） | 「Create a note for `<link>`?」を `vim.ui.select`（`No` / `Yes`、既定は作らない）で尋ね、`Yes` なら `nob create --link <link> --from <バッファのパス> --porcelain` の出力を `:edit` |
+
+テストは mini.test で、`mise run test:nvim` が走らせる。CI では Neovim stable と 0.10 で走らせる。
+
 ### 実装フェーズ
 
 ```
-フェーズ1: vim.system で nob を呼ぶ。作ったノートは create / daily --porcelain の出力を :edit に渡し、リンク先へのジャンプは nob resolve の出力を :edit に渡す
+フェーズ1（済）: vim.system で nob を呼ぶ。:NobDaily / :NobCreate / :NobFollow（上）
 フェーズ2: Telescopeと組み合わせてノート一覧をファジー検索
 フェーズ3: ちゃんとしたNeovimプラグインとしてパッケージ化
 ```
