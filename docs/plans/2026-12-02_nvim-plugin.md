@@ -105,5 +105,5 @@ require("nob").setup({
 - [x] **P1**: `nob create --link`（CLI、spec、design.md、README、`generate:typesig`）
 - [x] **P2**: プラグインの骨格（`lua/nob/`、`setup`、nob を呼ぶ層、vault のキャッシュ、エラーの通知）とテストの土台（mini.test、`mise run test:nvim`）、CI の Neovim ジョブ
 - [x] **P3**: `:NobDaily` / `:NobCreate`
-- [ ] **P4**: `:NobFollow`（解決・曖昧・未解決からの作成）
+- [x] **P4**: `:NobFollow`（解決・曖昧・未解決からの作成）
 - [ ] **P5**: README と design.md の「Neovim連携」を、この計画の内容に合わせる
