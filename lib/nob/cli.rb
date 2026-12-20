@@ -27,7 +27,13 @@ module Nob
       type: :string,
       desc: "Note the --link is written in, absolute or vault-relative (default: the vault root)"
     )
-    method_option :porcelain, type: :boolean, default: false, desc: "Print only the absolute path of the note"
+    method_option(
+      :print_path,
+      aliases: "-P",
+      type: :boolean,
+      default: false,
+      desc: "Print the absolute path of the note instead of the message, for scripts that open it (such as the Neovim plugin)"
+    )
     method_option(
       :template,
       aliases: "-t",
@@ -112,7 +118,13 @@ module Nob
 
     desc "daily", "Create today's daily note"
     method_option :force, aliases: "-f", type: :boolean, default: false, desc: "Backup existing and recreate"
-    method_option :porcelain, type: :boolean, default: false, desc: "Print only the absolute path of the note"
+    method_option(
+      :print_path,
+      aliases: "-P",
+      type: :boolean,
+      default: false,
+      desc: "Print the absolute path of the note instead of the message, for scripts that open it (such as the Neovim plugin)"
+    )
     def daily
       config = load_config
       settings = config.daily_settings
@@ -264,9 +276,9 @@ module Nob
         matches.first
       end
 
-      # --porcelain なら、スクリプト（Neovim プラグイン）向けにノートの絶対パスだけを出す
+      # --print-path なら、ノートを開くスクリプト（Neovim プラグイン）向けにノートの絶対パスだけを出す
       def print_result(path, message)
-        puts(options[:porcelain] ? path : message)
+        puts(options[:print_path] ? path : message)
       end
 
       def format_write_result(path, backup_path, recreated:)

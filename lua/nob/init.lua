@@ -12,8 +12,8 @@ local function edit(path)
   vim.cmd.edit(vim.fn.fnameescape(path))
 end
 
--- --porcelain の出力（ノートの絶対パス 1 行）を開く
-local function edit_porcelain(lines)
+-- --print-path の出力（ノートの絶対パス 1 行）を開く
+local function edit_printed_path(lines)
   if lines and lines[1] then
     edit(lines[1])
   end
@@ -27,7 +27,7 @@ end
 
 -- 今日のデイリーノートを開く。なければ nob daily が作る
 function M.daily()
-  edit_porcelain(cli.run({ "daily", "--porcelain" }))
+  edit_printed_path(cli.run({ "daily", "--print-path" }))
 end
 
 -- vault 直下に title のノートを作って開く
@@ -36,7 +36,7 @@ function M.create(title)
     notify("nob: a title is required", vim.log.levels.ERROR)
     return
   end
-  edit_porcelain(cli.run({ "create", title, "--porcelain" }))
+  edit_printed_path(cli.run({ "create", title, "--print-path" }))
 end
 
 -- 候補を vault 相対パスで見せる
@@ -64,11 +64,11 @@ local function offer_create(raw, from)
     if choice ~= "Yes" then
       return
     end
-    local args = { "create", "--link", raw, "--porcelain" }
+    local args = { "create", "--link", raw, "--print-path" }
     if from ~= "" then
       vim.list_extend(args, { "--from", from })
     end
-    edit_porcelain(cli.run(args))
+    edit_printed_path(cli.run(args))
   end)
 end
 

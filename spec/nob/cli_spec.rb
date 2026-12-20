@@ -439,9 +439,15 @@ RSpec.describe Nob::Cli do
       expect(output).to(match(%r{\ARecreated: .*/Dup\.md \(backup: .*Dup\.backup-\d{8}-\d{6}\.md\)\n\z}))
     end
 
-    context("with --porcelain") do
+    context("with --print-path") do
+      it "accepts -P for --print-path" do
+        output = capture_stdout { described_class.start(["create", "Plan", "-P"]) }
+
+        expect(output).to(eq("#{File.join(@vault, "Plan.md")}\n"))
+      end
+
       it "prints only the absolute path of the new note" do
-        output = capture_stdout { described_class.start(["create", "Plan", "--dir", "projects", "--porcelain"]) }
+        output = capture_stdout { described_class.start(["create", "Plan", "--dir", "projects", "--print-path"]) }
 
         expect(output).to(eq("#{File.join(@vault, "projects/Plan.md")}\n"))
       end
@@ -449,7 +455,7 @@ RSpec.describe Nob::Cli do
       it "prints only the path, without the backup, when --force recreates the note" do
         capture_stdout { described_class.start(["create", "Dup"]) }
 
-        output = capture_stdout { described_class.start(["create", "Dup", "--force", "--porcelain"]) }
+        output = capture_stdout { described_class.start(["create", "Dup", "--force", "--print-path"]) }
 
         expect(output).to(eq("#{File.join(@vault, "Dup.md")}\n"))
       end
@@ -638,7 +644,7 @@ RSpec.describe Nob::Cli do
       end
 
       it "creates the note next to the --from note, titled by the link target without heading and alias" do
-        output = create_from_link("[[New#見出し|別名]]", "--from", "daily/2026-12-20.md", "--porcelain")
+        output = create_from_link("[[New#見出し|別名]]", "--from", "daily/2026-12-20.md", "--print-path")
 
         path = File.join(@vault, "daily/New.md")
         expect(output).to(eq("#{path}\n"))
@@ -646,7 +652,7 @@ RSpec.describe Nob::Cli do
       end
 
       it "accepts an absolute --from inside the vault" do
-        output = create_from_link("[[New]]", "--from", File.join(@vault, "projects/Hub.md"), "--porcelain")
+        output = create_from_link("[[New]]", "--from", File.join(@vault, "projects/Hub.md"), "--print-path")
 
         expect(output).to(eq("#{File.join(@vault, "projects/New.md")}\n"))
       end
@@ -658,7 +664,7 @@ RSpec.describe Nob::Cli do
       end
 
       it "takes a link with / as a path from the vault root, ignoring --from" do
-        output = create_from_link("[[projects/2026/New]]", "--from", "daily/2026-12-20.md", "--porcelain")
+        output = create_from_link("[[projects/2026/New]]", "--from", "daily/2026-12-20.md", "--print-path")
 
         path = File.join(@vault, "projects/2026/New.md")
         expect(output).to(eq("#{path}\n"))
@@ -666,13 +672,13 @@ RSpec.describe Nob::Cli do
       end
 
       it "does not add another .md to a link that ends with .md" do
-        output = create_from_link("[[New.md]]", "--porcelain")
+        output = create_from_link("[[New.md]]", "--print-path")
 
         expect(output).to(eq("#{File.join(@vault, "New.md")}\n"))
       end
 
       it "treats a dot that is not an attachment extension as part of the title" do
-        output = create_from_link("[[v1.2]]", "--porcelain")
+        output = create_from_link("[[v1.2]]", "--print-path")
 
         expect(output).to(eq("#{File.join(@vault, "v1.2.md")}\n"))
       end
@@ -914,14 +920,14 @@ RSpec.describe Nob::Cli do
       expect(File.exist?(escaped_path)).to(be(false))
     end
 
-    context("with --porcelain") do
+    context("with --print-path") do
       before { allow(Time).to(receive(:now).and_return(Time.new(2026, 3, 7, 9, 5, 2))) }
 
       let(:note) { File.join(@vault, "daily/2026-03-07.md") }
 
       it "prints only the path of the new note and keeps the warning on stderr" do
         stdout = nil
-        stderr = capture_stderr { stdout = capture_stdout { described_class.start(["daily", "--porcelain"]) } }
+        stderr = capture_stderr { stdout = capture_stdout { described_class.start(["daily", "--print-path"]) } }
 
         expect(stdout).to(eq("#{note}\n"))
         expect(stderr).to(start_with("Warning: no daily-note template configured"))
@@ -932,7 +938,7 @@ RSpec.describe Nob::Cli do
         File.write(note, "user content\n")
 
         output = nil
-        capture_stderr { output = capture_stdout { described_class.start(["daily", "--porcelain"]) } }
+        capture_stderr { output = capture_stdout { described_class.start(["daily", "--print-path"]) } }
 
         expect(output).to(eq("#{note}\n"))
       end
@@ -942,7 +948,7 @@ RSpec.describe Nob::Cli do
         File.write(note, "user content\n")
 
         output = nil
-        capture_stderr { output = capture_stdout { described_class.start(["daily", "--force", "--porcelain"]) } }
+        capture_stderr { output = capture_stdout { described_class.start(["daily", "--force", "--print-path"]) } }
 
         expect(output).to(eq("#{note}\n"))
       end
