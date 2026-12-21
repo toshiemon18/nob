@@ -13,7 +13,7 @@ Obsidian の vault をそのまま管理対象にして、CLI と Neovim から�
 
 ```sh
 git clone https://github.com/toshiemon18/nob.git
-cd nob
+cd nob/cli
 bundle install
 bundle exec exe/nob version
 ```
@@ -21,11 +21,13 @@ bundle exec exe/nob version
 普段使うときは gem としてインストールし、`bundle exec` を付けずに `nob` を起動してください。`bundle exec` は起動に 100 ms ほど上乗せします。Neovim から呼ぶときには、この差が効いてきます。
 
 ```sh
-bundle exec rake install
+bundle exec rake install   # cli/ で実行する
 nob version
 ```
 
-ソースを更新したら、もう一度 `bundle exec rake install` を実行してください。
+ソースを更新したら、もう一度 `bundle exec rake install` を実行してください。Neovim から使うなら、下の「Neovim」の `build` が更新のたびにこれを行います。
+
+リポジトリは CLI（`cli/`）と Neovim プラグイン（ルートの `lua/` と `plugin/`）に分かれています。
 
 ## 設定
 
@@ -70,15 +72,18 @@ template = "templates/note.md"   # nob create 用。vault 相対。省略時は 
 
 ## Neovim
 
-このリポジトリはそのまま Neovim のプラグインとして読み込めます（Neovim 0.10 以上）。nob はサブプロセスとして呼ぶので、先に CLI をインストールし、`nob` を `PATH` に置いてください。vault は `nob config --vault` から読むので、プラグインの側では設定しません。
+このリポジトリはそのまま Neovim のプラグインとして読み込めます（Neovim 0.10 以上）。nob はサブプロセスとして呼びます。vault は `nob config --vault` から読むので、プラグインの側では設定しません。
+
+lazy.nvim の `build` で、プラグインと同じ checkout から CLI の gem をインストールします。プラグインを入れたり更新したりするたびに CLI も入れ直されるので、両者のバージョンがずれません。Neovim を起動したシェルで Ruby と Bundler が使え、gem の実行ファイルの置き場所が `PATH` に入っている必要があります。
 
 ```lua
 -- lazy.nvim の例
 {
   "toshiemon18/nob",
+  build = "cd cli && bundle install && bundle exec rake install",
   cmd = { "NobDaily", "NobCreate", "NobFollow" },
   opts = {
-    cmd = { "nob" }, -- nob の起動コマンド。gem にせず使うなら { "bundle", "exec", "/path/to/nob/exe/nob" } など
+    cmd = { "nob" }, -- nob の起動コマンド。gem にせず使うなら { "bundle", "exec", "/path/to/nob/cli/exe/nob" } など
   },
 }
 ```
@@ -103,7 +108,7 @@ nob のエラー（`Error: `）と警告（`Warning: `）は `vim.notify` で出
 タスクは [mise](https://mise.jdx.dev/) で定義しています。初回は `mise trust` でこのリポジトリの `mise.toml` を信頼してください。
 
 ```sh
-mise run test              # RSpec
+mise run test              # RSpec（cli/ で実行）
 mise run lint              # rubyfmt --check
 mise run fix               # rubyfmt で整形
 mise run generate:typesig  # typeprof で sig/ を再生成
@@ -112,7 +117,7 @@ mise run test:nvim         # Neovim プラグインのテスト（mini.test）
 
 - フォーマッタは rubyfmt です。CI でも `rubyfmt --check` を実行します。
 - `sig/` の RBS は typeprof の生成物です。手で編集せず、`generate:typesig` で作り直してください。型検査（steep など）はまだ導入していません。
-- `test:nvim` は初回に mini.nvim を `deps/` へ取ってきて、`nvim --headless` で `tests/` を走らせます。Neovim 0.10 以上と、このリポジトリの `bundle install` が要ります（テストの一部はこのリポジトリの nob を動かします）。
+- `test:nvim` は初回に mini.nvim を `deps/` へ取ってきて、`nvim --headless` で `tests/` を走らせます。Neovim 0.10 以上と、`cli/` での `bundle install` が要ります（テストの一部はこのリポジトリの nob を動かします）。
 - 機能単位の開発記録は `docs/plans/`、設計判断は `docs/adr/` にあります。
 
 ## ライセンス

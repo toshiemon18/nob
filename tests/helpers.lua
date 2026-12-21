@@ -42,8 +42,8 @@ function Helpers.use_real_nob(child)
     [[
       local root, config_home = ...
       vim.env.XDG_CONFIG_HOME = config_home
-      vim.env.BUNDLE_GEMFILE = root .. "/Gemfile"
-      require("nob").setup({ cmd = { "bundle", "exec", root .. "/exe/nob" } })
+      vim.env.BUNDLE_GEMFILE = root .. "/cli/Gemfile"
+      require("nob").setup({ cmd = { "bundle", "exec", root .. "/cli/exe/nob" } })
     ]],
     { Helpers.root, config_home }
   )
