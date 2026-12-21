@@ -1,0 +1,20 @@
+# Dependabot の設定。対象は CLI の gem（cli/）と GitHub Actions
+# mise.toml のツール（rubyfmt など）と mise run test:nvim が取ってくる mini.nvim は対象外なので、手で上げる
+version: 2
+updates:
+  - package-ecosystem: bundler
+    directory: /cli
+    schedule:
+      interval: weekly
+    # minor と patch は 1 本の PR にまとめる。major は依存ごとに別の PR にする
+    groups:
+      bundler:
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      github-actions:
+        patterns: ["*"]
