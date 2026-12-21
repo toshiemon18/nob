@@ -1,6 +1,6 @@
 # nob
 
-Obsidian の vault をそのまま管理対象にして、CLI（と、今後は Neovim）からノートを操作するためのツールです。ノートは素の Markdown ファイルで、メタデータは YAML frontmatter で持ちます。
+Obsidian の vault をそのまま管理対象にして、CLI と Neovim からノートを操作するためのツールです。ノートは素の Markdown ファイルで、メタデータは YAML frontmatter で持ちます。
 
 設計の詳細は [docs/design.md](docs/design.md) を参照してください。
 
@@ -13,7 +13,7 @@ Obsidian の vault をそのまま管理対象にして、CLI（と、今後は 
 
 ```sh
 git clone https://github.com/toshiemon18/nob.git
-cd nob
+cd nob/cli
 bundle install
 bundle exec exe/nob version
 ```
@@ -21,11 +21,13 @@ bundle exec exe/nob version
 普段使うときは gem としてインストールし、`bundle exec` を付けずに `nob` を起動してください。`bundle exec` は起動に 100 ms ほど上乗せします。Neovim から呼ぶときには、この差が効いてきます。
 
 ```sh
-bundle exec rake install
+bundle exec rake install   # cli/ で実行する
 nob version
 ```
 
-ソースを更新したら、もう一度 `bundle exec rake install` を実行してください。
+ソースを更新したら、もう一度 `bundle exec rake install` を実行してください。Neovim から使うなら、下の「Neovim」の `build` が更新のたびにこれを行います。
+
+リポジトリは CLI（`cli/`）と Neovim プラグイン（ルートの `lua/` と `plugin/`）に分かれています。
 
 ## 設定
 
@@ -64,16 +66,49 @@ template = "templates/note.md"   # nob create 用。vault 相対。省略時は 
 | `nob config -e \| --path \| --show \| --vault` | 設定ファイルを編集・パス表示・内容表示する。`--vault` は vault の絶対パスを出力する |
 | `nob version` | バージョンを表示する |
 
-`create` と `daily` は、`--porcelain` を付けるとノートの絶対パスだけを 1 行出力します。Neovim などのスクリプトから呼ぶときに使います。
+`create` と `daily` は、`--print-path`（`-P`）を付けるとノートの絶対パスだけを 1 行出力します。Neovim などのスクリプトから呼ぶときに使います。
 
 書き込み先は vault 内に限られます。vault の外を指すパスや絶対パスを渡すと、`Error:` を出して終了コード 1 で終わります。
+
+## Neovim
+
+このリポジトリはそのまま Neovim のプラグインとして読み込めます（Neovim 0.10 以上）。nob はサブプロセスとして呼びます。vault は `nob config --vault` から読むので、プラグインの側では設定しません。
+
+lazy.nvim の `build` で、プラグインと同じ checkout から CLI の gem をインストールします。プラグインを入れたり更新したりするたびに CLI も入れ直されるので、両者のバージョンがずれません。Neovim を起動したシェルで Ruby と Bundler が使え、gem の実行ファイルの置き場所が `PATH` に入っている必要があります。
+
+```lua
+-- lazy.nvim の例
+{
+  "toshiemon18/nob",
+  build = "cd cli && bundle install && bundle exec rake install",
+  cmd = { "NobDaily", "NobCreate", "NobFollow" },
+  opts = {
+    cmd = { "nob" }, -- nob の起動コマンド。gem にせず使うなら { "bundle", "exec", "/path/to/nob/cli/exe/nob" } など
+  },
+}
+```
+
+| コマンド | Lua API | 説明 |
+|---|---|---|
+| `:NobDaily` | `require("nob").daily()` | 今日のデイリーノートを開く。なければ作る |
+| `:NobCreate {title}` | `require("nob").create(title)` | vault 直下にノートを作って開く。空白を含むタイトルもそのまま渡せる |
+| `:NobFollow` | `require("nob").follow()` | カーソル下の `[[link]]` へジャンプする。候補が複数なら選ばせ、未解決なら確かめてからリンクを書いたノートの隣に作る |
+
+既定のキーマップは張りません。必要なら自分で割り当ててください。
+
+```lua
+vim.keymap.set("n", "<leader>nd", require("nob").daily, { desc = "nob: daily note" })
+vim.keymap.set("n", "<leader>nf", require("nob").follow, { desc = "nob: follow link" })
+```
+
+nob のエラー（`Error: `）と警告（`Warning: `）は `vim.notify` で出します。
 
 ## 開発
 
 タスクは [mise](https://mise.jdx.dev/) で定義しています。初回は `mise trust` でこのリポジトリの `mise.toml` を信頼してください。
 
 ```sh
-mise run test              # RSpec
+mise run test              # RSpec（cli/ で実行）
 mise run lint              # rubyfmt --check
 mise run fix               # rubyfmt で整形
 mise run generate:typesig  # typeprof で sig/ を再生成
@@ -82,7 +117,7 @@ mise run test:nvim         # Neovim プラグインのテスト（mini.test）
 
 - フォーマッタは rubyfmt です。CI でも `rubyfmt --check` を実行します。
 - `sig/` の RBS は typeprof の生成物です。手で編集せず、`generate:typesig` で作り直してください。型検査（steep など）はまだ導入していません。
-- `test:nvim` は初回に mini.nvim を `deps/` へ取ってきて、`nvim --headless` で `tests/` を走らせます。Neovim 0.10 以上と、このリポジトリの `bundle install` が要ります（テストの一部はこのリポジトリの nob を動かします）。
+- `test:nvim` は初回に mini.nvim を `deps/` へ取ってきて、`nvim --headless` で `tests/` を走らせます。Neovim 0.10 以上と、`cli/` での `bundle install` が要ります（テストの一部はこのリポジトリの nob を動かします）。
 - 機能単位の開発記録は `docs/plans/`、設計判断は `docs/adr/` にあります。
 
 ## ライセンス

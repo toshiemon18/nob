@@ -42,7 +42,7 @@ T["run"] = MiniTest.new_set()
 T["run"]["passes the arguments and returns the lines of stdout"] = function()
   setup_cmd(fake_nob([[printf '%s\n' "$@"]]))
 
-  eq(run({ "create", "New", "--porcelain" }), { "create", "New", "--porcelain" })
+  eq(run({ "create", "New", "--print-path" }), { "create", "New", "--print-path" })
   eq(child.notifications(), {})
 end
 
@@ -117,7 +117,9 @@ end
 T["vault"]["returns the vault of the real nob"] = function()
   local vault = helpers.use_real_nob(child)
 
-  eq(child.lua_get("require('nob.cli').vault()"), vault)
+  -- 失敗したときに nob のエラーが見えるよう、通知もいっしょに比べる
+  local got = child.lua_get("require('nob.cli').vault()")
+  eq({ vault = got, notifications = child.notifications() }, { vault = vault, notifications = {} })
 end
 
 return T

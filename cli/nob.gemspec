@@ -11,7 +11,8 @@ Gem::Specification.new do |spec|
   spec.license = "MIT"
   spec.required_ruby_version = ">= 4.0.0"
 
-  spec.files = Dir["lib/**/*", "exe/*", "README.md", "LICENSE.txt"].select { |f| File.file?(f) }
+  # README と LICENSE はリポジトリのルート（cli/ の外）にあるので gem には入れない
+  spec.files = Dir["lib/**/*", "exe/*"].select { |f| File.file?(f) }
   spec.bindir = "exe"
   spec.executables = ["nob"]
   spec.require_paths = ["lib"]

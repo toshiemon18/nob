@@ -15,10 +15,10 @@ ObsidianライクなノートをCLIおよびNeovimから操作できるノート
 
 ### 対象
 
-- `lib/nob/` : コアロジック（Vault / Config / Templates）
-- `lib/nob/cli.rb` : CLIコマンド定義
-- `exe/nob` : エントリーポイント
-- Neovimプラグイン : CLIをサブプロセスで呼び出す
+- `cli/lib/nob/` : コアロジック（Vault / Config / Templates）
+- `cli/lib/nob/cli.rb` : CLIコマンド定義
+- `cli/exe/nob` : エントリーポイント
+- Neovimプラグイン（`lua/` と `plugin/`） : CLIをサブプロセスで呼び出す
 
 ### 対象外
 
@@ -44,33 +44,46 @@ ObsidianライクなノートをCLIおよびNeovimから操作できるノート
 
 ## プロジェクト構成
 
-単一gemとして管理する。ロードは zeitwerk に任せ、`lib/nob/` 配下のファイルパスと定数名を一致させる。
+CLI と Neovim プラグインを 1 つのリポジトリに置く。CLI は `cli/` の下の単一gem、プラグインはリポジトリのルートの `lua/` と `plugin/`（2026-12-22）。
+
+- プラグインをルートに置くのは、lazy.nvim が clone したリポジトリのルートをプラグインとして読むため。サブディレクトリに置くと、利用者の設定で runtimepath を足し、`plugin/` を自分で読む回避策が要る
+- CLI を `cli/` に分けるのは、ルートに Ruby のファイルが並ばないようにするため
+- 同じリポジトリに置くので、CLI とプラグインは同じ PR で変えられる。手元でも両者をそろえるため、lazy.nvim の `build` で同じ checkout から CLI の gem をインストールする（README の「Neovim」）
+- `.ruby-version` と `mise.toml` はルートに置く。mise のタスクは `cli/` で動かす
+
+CLI のロードは zeitwerk に任せ、`cli/lib/nob/` 配下のファイルパスと定数名を一致させる。
 
 ```
 nob/
-  lib/
-    nob.rb              # エントリ（zeitwerk の setup、Nob::Error）
-    nob/
-      cli.rb            # CLIコマンド定義（Thor）
-      config.rb         # config.toml の読み込みと検証
-      config/
-        editor.rb       # nob config -e のエディタ起動
-        key.rb          # 設定キー（section / name / default）
-        keys.rb         # nob が読む設定キーの一覧
-      vault.rb          # vault 内のファイル操作（パス組み立て、列挙、frontmatter、バックアップ）
-      time_format.rb    # 日時の書式（strftime / moment）
-      templates.rb      # テンプレートの facade（Templates.render / Templates.locate）
-      templates/
-        parser.rb       # 字句解析
-        renderer.rb     # 評価
-        operators.rb    # 変数名 → オペレータのファクトリ
-        operators/      # title / date / time / id
-      version.rb
-  exe/
-    nob                 # 実行可能ファイル
-  sig/                  # RBS（typeprof で生成）
-  spec/                 # テスト
-  nob.gemspec
+  cli/                  # CLI（gem）
+    lib/
+      nob.rb              # エントリ（zeitwerk の setup、Nob::Error）
+      nob/
+        cli.rb            # CLIコマンド定義（Thor）
+        config.rb         # config.toml の読み込みと検証
+        config/
+          editor.rb       # nob config -e のエディタ起動
+          key.rb          # 設定キー（section / name / default）
+          keys.rb         # nob が読む設定キーの一覧
+        vault.rb          # vault 内のファイル操作（パス組み立て、列挙、frontmatter、バックアップ）
+        time_format.rb    # 日時の書式（strftime / moment）
+        templates.rb      # テンプレートの facade（Templates.render / Templates.locate）
+        templates/
+          parser.rb       # 字句解析
+          renderer.rb     # 評価
+          operators.rb    # 変数名 → オペレータのファクトリ
+          operators/      # title / date / time / id
+        version.rb
+    exe/
+      nob                 # 実行可能ファイル
+    sig/                  # RBS（typeprof で生成）
+    spec/                 # テスト
+    nob.gemspec
+  lua/nob/              # Neovim プラグイン（init / config / cli / link）
+  plugin/nob.lua        # ユーザーコマンドの定義
+  tests/                # プラグインのテスト（mini.test）
+  docs/
+  mise.toml
 ```
 
 ---
@@ -110,7 +123,7 @@ nob config -e                # configをエディタで編集
 nob config --vault           # vault の絶対パスを出力
 ```
 
-`create` と `daily` は `--porcelain` を付けると、stdout にノートの絶対パスだけを 1 行出力する（下の「スクリプト向けの出力」）。
+`create` と `daily` は `--print-path` を付けると、stdout にノートの絶対パスだけを 1 行出力する（下の「スクリプト向けの出力」）。
 
 ### 出力チャンネルの慣習
 
@@ -130,10 +143,11 @@ nob config --vault           # vault の絶対パスを出力
 
 Neovim プラグインなどのスクリプトは、人間向けの文言（`Created: ` など）に依存せずに結果を読めるようにする。
 
-- `create` と `daily` の `--porcelain`: stdout に、操作の対象になったノートの絶対パスだけを 1 行出力する。作成・作り直し・すでにある（`daily`）のどれでも同じ形で、バックアップのパスは出さない。`Warning: ` と `Error: ` は今までどおり stderr に出し、終了コードも変わらない
+- `create` と `daily` の `--print-path`: stdout に、操作の対象になったノートの絶対パスだけを 1 行出力する。作成・作り直し・すでにある（`daily`）のどれでも同じ形で、バックアップのパスは出さない。`Warning: ` と `Error: ` は今までどおり stderr に出し、終了コードも変わらない
 - `config --vault`: config の `vault` を展開・検証した絶対パスを 1 行出力する。`create` などが出力するパスと同じ vault を指す
 - `resolve`: 結果を stdout の行数で区別する（「リンク 1 つの解決」の節）
-- 名前は git の `--porcelain` にならった。ほかのコマンドにスクリプト向けの出力を足すときも、この名前を使う
+- 名前は、作るコマンドに付けても「作ったうえで、パスを出す」と読めるものにした（2026-12-21）。最初は git にならって `--porcelain` だったが、git の慣習を知らないと何のためのオプションか読めないので改めた。`--path-only` は「パスを出すだけで作らない」とも読めるので避けた
+- ほかのコマンドにスクリプト向けの出力を足すときは、出すものの名前で付ける（`--print-<もの>`）
 
 ---
 
@@ -400,7 +414,7 @@ Neovim からリンク先へジャンプするための入口。解決の規則�
 CLI の入口は `nob create --link`。Neovim からは、リンクが未解決のときにこれを呼ぶ。
 
 ```
-nob create --link '[[New#見出し|別名]]' --from daily/2024-03-27.md [--porcelain]
+nob create --link '[[New#見出し|別名]]' --from daily/2024-03-27.md [--print-path]
 ```
 
 - `<link>` の形は `resolve` と同じ。不正なら `Error: expected a single [[link]]: <link>` / exit 1
@@ -410,7 +424,7 @@ nob create --link '[[New#見出し|別名]]' --from daily/2024-03-27.md [--porce
   - 含まない: `--from` のノートと同じディレクトリ。`--from` の解釈は `resolve --from` と同じで、省けば vault 直下
 - リンク先が Obsidian の添付の拡張子（png、jpg、svg、pdf、mp4、canvas など。一覧は `Nob::Links::ATTACHMENT_EXTENSIONS`）で終われば `Error: not a note link: <link>` / exit 1。大文字と小文字は区別しない。それ以外の `.` は名前の一部とみなす（`[[v1.2]]` から `v1.2.md` を作る）
 - `TITLE` と `--link` はどちらか一方だけ。`--dir` は `--link` と、`--from` は `TITLE` と併用できない
-- テンプレート、`--template`、`--force`、`--porcelain`、すでにあるときのエラー、vault の外を指すときのエラーは `TITLE` を渡したときと同じ
+- テンプレート、`--template`、`--force`、`--print-path`、すでにあるときのエラー、vault の外を指すときのエラーは `TITLE` を渡したときと同じ
 - 作る前にリンク先が未解決か確かめるのは呼ぶ側（Neovim プラグイン）の責務。`create --link` は解決できるリンクでも作ろうとする
 
 ---
@@ -432,10 +446,37 @@ nob create --link '[[New#見出し|別名]]' --from daily/2024-03-27.md [--porce
   - nobのバージョン管理がNeovimと独立する
   - CLIとして単体でデバッグできる
 
+### プラグイン（フェーズ 1）
+
+プラグインはこのリポジトリの `lua/` と `plugin/` に置く。CLI と同じ PR で変えられ、バージョンもずれない。経緯は `docs/plans/2026-12-02_nvim-plugin.md`。
+
+- Neovim 0.10 以上（`vim.system` を使う）。nob は同期で呼ぶ（`vim.system():wait()`）
+- `require("nob").setup({ cmd = { "nob" } })`。`cmd` は nob の起動コマンドで、`bundle exec` などに変えられる。`setup` では nob を呼ばない
+- vault の設定はプラグインに持たせない。要るときに `nob config --vault` に問い合わせ、セッションの間キャッシュする
+- リンクの解釈（ターゲットの取り出し、解決、作る場所）は CLI が持つ。プラグインはカーソル下のリンク文字列を取り出して渡し、結果を開くだけ
+- 人間向けの文言には依存しない。stdout は `--print-path` か `resolve` の行数で読み、stderr の `Error: ` は ERROR、`Warning: ` は WARN で `vim.notify` に流す。`Error: ` の行がなければ stderr 全体を出す
+- 既定のキーマップは張らない。利用者が Lua API を割り当てる
+
+| コマンド | Lua API | 振る舞い |
+|---|---|---|
+| `:NobDaily` | `require("nob").daily()` | `nob daily --print-path` の出力を `:edit` |
+| `:NobCreate {title}` | `require("nob").create(title)` | `nob create {title} --print-path` の出力を `:edit`。vault 直下に作る |
+| `:NobFollow` | `require("nob").follow()` | カーソル下のリンクへジャンプする |
+
+`:NobFollow` はカーソル位置を含む `[[...]]` か `![[...]]` を `nob resolve <link> --from <バッファのパス>` に渡し（名前のないバッファでは `--from` を省く）、出力の行数で分ける。
+
+| 出力 | 振る舞い |
+|---|---|
+| 1 行（解決） | そのパスを `:edit` |
+| 2 行以上（曖昧） | `vim.ui.select` で選ばせて `:edit`。候補は vault 相対パスで見せる |
+| 空（未解決） | 「Create a note for `<link>`?」を `vim.ui.select`（`No` / `Yes`、既定は作らない）で尋ね、`Yes` なら `nob create --link <link> --from <バッファのパス> --print-path` の出力を `:edit` |
+
+テストは mini.test で、`mise run test:nvim` が走らせる。CI では Neovim stable と 0.10 で走らせる。
+
 ### 実装フェーズ
 
 ```
-フェーズ1: vim.system で nob を呼ぶ。作ったノートは create / daily --porcelain の出力を :edit に渡し、リンク先へのジャンプは nob resolve の出力を :edit に渡す
+フェーズ1（済）: vim.system で nob を呼ぶ。:NobDaily / :NobCreate / :NobFollow（上）
 フェーズ2: Telescopeと組み合わせてノート一覧をファジー検索
 フェーズ3: ちゃんとしたNeovimプラグインとしてパッケージ化
 ```

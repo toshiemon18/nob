@@ -33,6 +33,8 @@ function Helpers.use_real_nob(child)
   local vault = vim.fn.tempname()
   local config_home = vim.fn.tempname()
   vim.fn.mkdir(vault, "p")
+  -- macOS の一時ディレクトリは symlink（/var → /private/var）。Neovim はバッファ名で symlink をたどるので、実体のパスにそろえる
+  vault = vim.uv.fs_realpath(vault)
   vim.fn.mkdir(config_home .. "/nob", "p")
   vim.fn.writefile({ string.format("vault = %q", vault) }, config_home .. "/nob/config.toml")
 
@@ -40,8 +42,8 @@ function Helpers.use_real_nob(child)
     [[
       local root, config_home = ...
       vim.env.XDG_CONFIG_HOME = config_home
-      vim.env.BUNDLE_GEMFILE = root .. "/Gemfile"
-      require("nob").setup({ cmd = { "bundle", "exec", root .. "/exe/nob" } })
+      vim.env.BUNDLE_GEMFILE = root .. "/cli/Gemfile"
+      require("nob").setup({ cmd = { "bundle", "exec", root .. "/cli/exe/nob" } })
     ]],
     { Helpers.root, config_home }
   )
