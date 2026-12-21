@@ -15,10 +15,10 @@ ObsidianライクなノートをCLIおよびNeovimから操作できるノート
 
 ### 対象
 
-- `lib/nob/` : コアロジック（Vault / Config / Templates）
-- `lib/nob/cli.rb` : CLIコマンド定義
-- `exe/nob` : エントリーポイント
-- Neovimプラグイン : CLIをサブプロセスで呼び出す
+- `cli/lib/nob/` : コアロジック（Vault / Config / Templates）
+- `cli/lib/nob/cli.rb` : CLIコマンド定義
+- `cli/exe/nob` : エントリーポイント
+- Neovimプラグイン（`lua/` と `plugin/`） : CLIをサブプロセスで呼び出す
 
 ### 対象外
 
@@ -44,33 +44,46 @@ ObsidianライクなノートをCLIおよびNeovimから操作できるノート
 
 ## プロジェクト構成
 
-単一gemとして管理する。ロードは zeitwerk に任せ、`lib/nob/` 配下のファイルパスと定数名を一致させる。
+CLI と Neovim プラグインを 1 つのリポジトリに置く。CLI は `cli/` の下の単一gem、プラグインはリポジトリのルートの `lua/` と `plugin/`（2026-12-22）。
+
+- プラグインをルートに置くのは、lazy.nvim が clone したリポジトリのルートをプラグインとして読むため。サブディレクトリに置くと、利用者の設定で runtimepath を足し、`plugin/` を自分で読む回避策が要る
+- CLI を `cli/` に分けるのは、ルートに Ruby のファイルが並ばないようにするため
+- 同じリポジトリに置くので、CLI とプラグインは同じ PR で変えられる。手元でも両者をそろえるため、lazy.nvim の `build` で同じ checkout から CLI の gem をインストールする（README の「Neovim」）
+- `.ruby-version` と `mise.toml` はルートに置く。mise のタスクは `cli/` で動かす
+
+CLI のロードは zeitwerk に任せ、`cli/lib/nob/` 配下のファイルパスと定数名を一致させる。
 
 ```
 nob/
-  lib/
-    nob.rb              # エントリ（zeitwerk の setup、Nob::Error）
-    nob/
-      cli.rb            # CLIコマンド定義（Thor）
-      config.rb         # config.toml の読み込みと検証
-      config/
-        editor.rb       # nob config -e のエディタ起動
-        key.rb          # 設定キー（section / name / default）
-        keys.rb         # nob が読む設定キーの一覧
-      vault.rb          # vault 内のファイル操作（パス組み立て、列挙、frontmatter、バックアップ）
-      time_format.rb    # 日時の書式（strftime / moment）
-      templates.rb      # テンプレートの facade（Templates.render / Templates.locate）
-      templates/
-        parser.rb       # 字句解析
-        renderer.rb     # 評価
-        operators.rb    # 変数名 → オペレータのファクトリ
-        operators/      # title / date / time / id
-      version.rb
-  exe/
-    nob                 # 実行可能ファイル
-  sig/                  # RBS（typeprof で生成）
-  spec/                 # テスト
-  nob.gemspec
+  cli/                  # CLI（gem）
+    lib/
+      nob.rb              # エントリ（zeitwerk の setup、Nob::Error）
+      nob/
+        cli.rb            # CLIコマンド定義（Thor）
+        config.rb         # config.toml の読み込みと検証
+        config/
+          editor.rb       # nob config -e のエディタ起動
+          key.rb          # 設定キー（section / name / default）
+          keys.rb         # nob が読む設定キーの一覧
+        vault.rb          # vault 内のファイル操作（パス組み立て、列挙、frontmatter、バックアップ）
+        time_format.rb    # 日時の書式（strftime / moment）
+        templates.rb      # テンプレートの facade（Templates.render / Templates.locate）
+        templates/
+          parser.rb       # 字句解析
+          renderer.rb     # 評価
+          operators.rb    # 変数名 → オペレータのファクトリ
+          operators/      # title / date / time / id
+        version.rb
+    exe/
+      nob                 # 実行可能ファイル
+    sig/                  # RBS（typeprof で生成）
+    spec/                 # テスト
+    nob.gemspec
+  lua/nob/              # Neovim プラグイン（init / config / cli / link）
+  plugin/nob.lua        # ユーザーコマンドの定義
+  tests/                # プラグインのテスト（mini.test）
+  docs/
+  mise.toml
 ```
 
 ---

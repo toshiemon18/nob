@@ -9,20 +9,25 @@ gh = "latest"
 # リリースの tarball は releases/v<version>-<OS>/ の下に実行ファイルを置くので、bin_path で指す
 "github:fables-tales/rubyfmt" = { version = "0.14.1", bin_path = "releases/v{{ version }}-{% if os() == 'macos' %}Darwin{% else %}Linux{% endif %}" }
 
+# CLI（gem）は cli/ にある。Ruby の版はルートの .ruby-version から読む
 [tasks.test]
 description = "Run RSpec"
+dir = "{{config_root}}/cli"
 run = "bundle exec rspec"
 
 [tasks.lint]
 description = "Run rubyfmt"
+dir = "{{config_root}}/cli"
 run = "rubyfmt --check ./"
 
 [tasks.fix]
 description = "Auto formtting with rubyfmt"
+dir = "{{config_root}}/cli"
 run = "rubyfmt -i ./"
 
 [tasks."generate:typesig"]
 description = "Generate type signature with typeprof"
+dir = "{{config_root}}/cli"
 run = "ruby ./scripts/generate_rbs.rb"
 
 [tasks."test:nvim"]

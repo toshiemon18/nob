@@ -1,10 +1,10 @@
-/.bundle/
-/vendor/bundle/
-/pkg/
-/coverage/
-/tmp/
-/doc/
-/.yardoc/
+/cli/.bundle/
+/cli/vendor/bundle/
+/cli/pkg/
+/cli/coverage/
+/cli/tmp/
+/cli/doc/
+/cli/.yardoc/
 
 *.gem
 *.rbc

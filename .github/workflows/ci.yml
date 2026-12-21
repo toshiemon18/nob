@@ -9,6 +9,9 @@ on:
 jobs:
   run-rspec:
     runs-on: ubuntu-latest
+    env:
+      # gem は cli/ にある。setup-ruby の bundler-cache もこの Gemfile を使う
+      BUNDLE_GEMFILE: ${{ github.workspace }}/cli/Gemfile
     steps:
       - uses: actions/checkout@v5
       - uses: ruby/setup-ruby@v1
@@ -16,6 +19,7 @@ jobs:
           ruby-version: ".ruby-version"
           bundler-cache: true
       - run: bundle exec rake
+        working-directory: cli
   check-format:
     runs-on: ubuntu-latest
     steps:
@@ -24,13 +28,15 @@ jobs:
       - name: Install rubyfmt
         run: brew install rubyfmt
       - name: Check formatting
-        run: rubyfmt --check .
+        run: rubyfmt --check cli
   test-nvim:
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
         neovim: [stable, v0.10.4]
+    env:
+      BUNDLE_GEMFILE: ${{ github.workspace }}/cli/Gemfile
     steps:
       - uses: actions/checkout@v5
       # テストの一部はこのリポジトリの nob を bundle exec で動かす
