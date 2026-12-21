@@ -12,3 +12,7 @@ end, { nargs = 0, desc = "Open today's daily note, creating it with nob daily" }
 vim.api.nvim_create_user_command("NobCreate", function(opts)
   require("nob").create(opts.args)
 end, { nargs = 1, desc = "Create a note at the vault root with nob create and open it" })
+
+vim.api.nvim_create_user_command("NobFollow", function()
+  require("nob").follow()
+end, { nargs = 0, desc = "Follow the [[link]] under the cursor, creating the note if it does not exist" })
