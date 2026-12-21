@@ -1,0 +1,156 @@
+*nob.txt*  Obsidian の vault を Neovim から操作する
+
+==============================================================================
+目次                                                          *nob-contents*
+
+  1. はじめに ........................................ |nob-intro|
+  2. 必要なもの ...................................... |nob-requirements|
+  3. 設定 ............................................ |nob-setup|
+  4. コマンド ........................................ |nob-commands|
+  5. Lua API ......................................... |nob-lua|
+  6. キーマップの例 .................................. |nob-keymaps|
+  7. 通知 ............................................ |nob-notifications|
+
+==============================================================================
+1. はじめに                                                  *nob* *nob-intro*
+
+nob の CLI をサブプロセスとして呼び、ノートを作ったり、リンクをたどったり
+する。vault の場所はプラグインでは設定しない。最初に要るときに
+`nob config --vault` に問い合わせ、セッションの間キャッシュする。
+
+既定のキーマップは張らない。|nob-keymaps| を参考に自分で割り当てる。
+
+==============================================================================
+2. 必要なもの                                             *nob-requirements*
+
+- Neovim 0.10 以上（|vim.system()| を使う）
+- `nob` コマンド。lazy.nvim なら `build` でこのリポジトリの CLI を入れられる
+  （README の「Neovim」を参照）
+- nob の設定ファイルに `vault` が書いてあること（`nob config -e`）
+
+==============================================================================
+3. 設定                                              *nob-setup* *nob.setup()*
+
+nob.setup({opts})
+    設定を変える。呼ばなくても既定値で動く。setup では nob を呼ばないので、
+    起動時間は増えない。もう一度呼ぶと vault のキャッシュを捨てる。
+>lua
+    require("nob").setup({
+      cmd = { "nob" },
+    })
+<
+    lazy.nvim では `opts = { ... }` と書けば setup が呼ばれる。
+
+                                                                 *nob-cmd*
+    cmd ~
+        nob の起動コマンド。空でない文字列のリスト。
+        既定値: `{ "nob" }`
+        gem にせずリポジトリの CLI を直接使う例:
+>lua
+        cmd = { "bundle", "exec", "/path/to/nob/cli/exe/nob" }
+<
+        `bundle exec` は起動に 100 ms ほど上乗せするので、普段は gem として
+        入れた `nob` を使うほうがよい。
+
+==============================================================================
+4. コマンド                                                 *nob-commands*
+
+                                                                *:NobDaily*
+:NobDaily
+    今日のデイリーノートを開く。なければ作る（`nob daily`）。中身のある
+    ノートがすでにあれば、作り直さずにそのまま開く。
+    置き場所、ファイル名、テンプレートは nob の設定の `[dailyNote]` に従う。
+    引数はとらない。
+
+                                                               *:NobCreate*
+:NobCreate {title}
+    vault 直下に {title} のノートを作って開く（`nob create`）。
+    {title} は必須。空白を含めても全体が 1 つのタイトルになるので、
+    クォートは要らない。
+>vim
+    :NobCreate 会議 メモ
+<
+    上の例では「会議 メモ.md」ができる。
+    テンプレートは nob の設定の `[note]` に従う。
+    同じ名前のノートがすでにあればエラーになり、そのノートは開かない。
+    ディレクトリの指定や `--force` などのオプションは、このコマンドからは
+    渡せない。
+
+                                                               *:NobFollow*
+:NobFollow
+    カーソル下の `[[link]]` か `![[link]]` へジャンプする。引数はとらない。
+    カーソルがリンクの `[[` から `]]` までのどこかにあればよい。
+    リンクは現在のバッファのパスを起点に解決する（`nob resolve --from`）。
+
+    解決の結果で振る舞いが変わる。
+    - 1 件に決まる: そのノートを開く
+    - 候補が複数ある: |vim.ui.select()| で選んだノートを開く。候補は vault
+      からの相対パスで並ぶ
+    - 見つからない: 作るかどうかを |vim.ui.select()| で聞く。既定は
+      「No」で、「Yes」を選んだときだけ作って開く（`nob create --link`）。
+      `/` を含まないリンクは今のノートと同じディレクトリに、含むリンクは
+      vault 直下からのパスに作る。画像などの添付を指すリンクは作らずに
+      エラーになる
+
+    カーソルがリンクの上になければ警告を出して何もしない。
+
+==============================================================================
+5. Lua API                                                       *nob-lua*
+
+コマンドと同じことを Lua から呼べる。どれも戻り値はない。キーマップに
+そのまま渡せるよう、daily() と follow() は引数をとらない。
+
+nob.daily()                                                  *nob.daily()*
+    |:NobDaily| と同じ。
+
+nob.create({title})                                         *nob.create()*
+    |:NobCreate| と同じ。{title} (string) は必須で、nil や空白だけの文字列を
+    渡すとエラーを通知して何もしない。
+
+nob.follow()                                                *nob.follow()*
+    |:NobFollow| と同じ。
+
+==============================================================================
+6. キーマップの例                                            *nob-keymaps*
+
+>lua
+    local nob = require("nob")
+
+    vim.keymap.set("n", "<leader>nd", nob.daily, { desc = "nob: daily" })
+    vim.keymap.set("n", "<leader>nf", nob.follow, { desc = "nob: follow" })
+
+    -- タイトルを聞いてから作る
+    vim.keymap.set("n", "<leader>nc", function()
+      vim.ui.input({ prompt = "Title: " }, function(title)
+        if title then
+          nob.create(title)
+        end
+      end)
+    end, { desc = "nob: create note" })
+
+    -- コマンドラインに :NobCreate を入れた状態で止める
+    vim.keymap.set("n", "<leader>nC", ":NobCreate ", { desc = "nob: create" })
+<
+create() は {title} が要るので、`nob.create` をそのままキーマップに渡すと
+毎回「a title is required」になる。上のように関数で包むこと。
+
+lazy.nvim で `cmd = { ... }` を指定して遅延読み込みしている場合も、キー
+マップの中で `require("nob")` すればその時点で読み込まれる。キーマップを
+lazy.nvim の `keys` に書いてもよい。
+>lua
+    keys = {
+      { "<leader>nd", "<Cmd>NobDaily<CR>", desc = "nob: daily note" },
+      { "<leader>nf", "<Cmd>NobFollow<CR>", desc = "nob: follow link" },
+    },
+<
+==============================================================================
+7. 通知                                                *nob-notifications*
+
+メッセージは |vim.notify()| で出す（title は "nob"）。
+- nob の `Error: ` の行と、nob を起動できなかったとき: ERROR
+- nob の `Warning: ` の行: WARN
+- カーソルがリンクの上にないなど、プラグイン自身の警告: WARN
+
+nob が失敗したときは、ノートを開かない。
+
+ vim:tw=78:ts=8:noet:ft=help:norl:

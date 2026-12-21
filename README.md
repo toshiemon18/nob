@@ -107,6 +107,8 @@ vim.keymap.set("n", "<leader>nf", require("nob").follow, { desc = "nob: follow l
 
 nob のエラー（`Error: `）と警告（`Warning: `）は `vim.notify` で出します。
 
+コマンドの引数、Lua API、キーマップの例は `:help nob` で読めます（[doc/nob.txt](doc/nob.txt)）。lazy.nvim はヘルプのタグを自動で作ります。ほかのプラグインマネージャーでは `:helptags ALL` を実行してください。
+
 ## 開発
 
 タスクは [mise](https://mise.jdx.dev/) で定義しています。初回は `mise trust` でこのリポジトリの `mise.toml` を信頼してください。
