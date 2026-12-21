@@ -13,7 +13,7 @@ Neovim から nob を使えるようにする。dotfiles の自作プラグイ�
 これまでの計画書は「2026-10-26 の grilling（Q1〜Q25）」を参照しているが、その記録は残っていない。この計画書を、プラグインの仕様の一次資料にする。2026-12-02 と 2026-12-20 に改めて合意した内容と、計画書から読み取れる過去の決定（括弧内に出典）をまとめる。
 
 前提（すでに main にあるもの）:
-- `create` / `daily` の `--porcelain`、`config --vault`（2026-10-27_cli-for-nvim、Q4・Q10・Q15）
+- `create` / `daily` の `--porcelain`、`config --vault`（2026-10-27_cli-for-nvim、Q4・Q10・Q15）。`--porcelain` はこの計画の中で `--print-path`（`-P`）に改めた（下の「オプション名」）
 - moment 形式のテンプレートとファイル名（2026-10-27_moment、ADR 0004）
 - `nob resolve`（2026-10-25_resolve）
 - `/mnt/c` 越しでも `list` / `resolve` / `show` が約 0.5 秒（2026-10-26_perf）
@@ -29,7 +29,7 @@ Neovim から nob を使えるようにする。dotfiles の自作プラグイ�
 - nob はサブプロセスとして呼ぶ（design.md「Neovim連携」）。呼び出しは同期（`vim.system():wait()`）
 - vault の設定はプラグインに持たせない。`nob config --vault` に問い合わせる（Q6）
 - リンクの解釈（ターゲットの取り出し、解決、作る場所）は CLI が持つ。プラグインの責務は、カーソル下のリンク文字列を取り出して渡すことと、結果を開くことだけ（2026-10-25_resolve のスコープ外）
-- 人間向けの文言には依存しない。stdout は `--porcelain` か `resolve` の行数で読み、stderr の `Error: ` / `Warning: ` は `vim.notify` に流す
+- 人間向けの文言には依存しない。stdout は `--print-path` か `resolve` の行数で読み、stderr の `Error: ` / `Warning: ` は `vim.notify` に流す
 
 ## 仕様
 
@@ -38,7 +38,7 @@ Neovim から nob を使えるようにする。dotfiles の自作プラグイ�
 未解決のリンクからノートを作る口。
 
 ```
-nob create --link '[[New#見出し|別名]]' [--from <path>] [--porcelain]
+nob create --link '[[New#見出し|別名]]' [--from <path>] [--print-path]
 ```
 
 - `--link` はリンク 1 つ。受け付ける形は `resolve` の `<link>` と同じ（`Links.parse`）。不正なら `Error: expected a single [[link]]: <link>` / exit 1
@@ -48,7 +48,7 @@ nob create --link '[[New#見出し|別名]]' [--from <path>] [--porcelain]
   - ターゲットが `/` を含む（`[[projects/New]]`）: vault 直下からのパス（`projects/New.md`）。Obsidian と同じ
   - 含まない: `--from` のノートと同じディレクトリ（design.md「新規ノート作成時の配置」）。`--from` の解釈は `resolve --from` と同じ。省けば vault 直下
 - `TITLE` と `--link` はどちらか一方。`--dir` と `--link` は併用できない
-- テンプレート、`--template`、`--force`、`--porcelain`、すでにあるときのエラーは、`TITLE` を渡したときと同じ
+- テンプレート、`--template`、`--force`、`--print-path`、すでにあるときのエラーは、`TITLE` を渡したときと同じ
 
 ### プラグイン
 
@@ -62,8 +62,8 @@ require("nob").setup({
 
 | コマンド | Lua API | 振る舞い |
 |---|---|---|
-| `:NobDaily` | `require("nob").daily()` | `nob daily --porcelain` の出力を `:edit` |
-| `:NobCreate {title}` | `require("nob").create(title)` | `nob create {title} --porcelain` の出力を `:edit`。vault 直下に作る |
+| `:NobDaily` | `require("nob").daily()` | `nob daily --print-path` の出力を `:edit` |
+| `:NobCreate {title}` | `require("nob").create(title)` | `nob create {title} --print-path` の出力を `:edit`。vault 直下に作る |
 | `:NobFollow` | `require("nob").follow()` | カーソル下のリンクへジャンプする（下） |
 
 - 既定のキーマップは張らない。利用者が Lua API を割り当てる
@@ -81,7 +81,7 @@ require("nob").setup({
 |---|---|
 | 1 行（解決） | そのパスを `:edit` |
 | 2 行以上（曖昧） | `vim.ui.select` で選ばせて `:edit`。候補は vault 相対パスで見せる |
-| 空（未解決） | 確認してから `nob create --link <link> --from <バッファのパス> --porcelain` を呼び、出力を `:edit` |
+| 空（未解決） | 確認してから `nob create --link <link> --from <バッファのパス> --print-path` を呼び、出力を `:edit` |
 
 - 確認は `vim.ui.select`（または `vim.fn.confirm`）で、既定は「作らない」
 - 作るパスは見せず、「`[[New]]` のノートを作りますか」とリンクで尋ねる。作る場所は「`nob create --link`」の規則で決まり、予想できるため。CLI に `--dry-run` は足さない（2026-12-20）
@@ -91,6 +91,13 @@ require("nob").setup({
 - テストは mini.test。子プロセスの Neovim で動かし、`:edit` や `vim.ui.select` の振る舞いを確かめる（2026-12-20）
 - `mise run test:nvim` が mini.nvim を版を固定して `deps/` に git clone し（`.gitignore` に入れる）、`nvim --headless` で走らせる
 - CI に Neovim のジョブを足す。Neovim を入れるアクションで stable と 0.10 の matrix を組み、`mise run test:nvim` を呼ぶ
+
+### オプション名
+
+- `create` / `daily` の `--porcelain` を `--print-path`（`-P`）に改める（2026-12-21）。数カ月後に CLI を見たとき、`--porcelain` では何のためのオプションか読めないため
+- 他の CLI を調べた。目的で付ける（git `--porcelain`、npm `--parseable`、nmcli `--terse`）、出すものを絞る（docker `-q`、terraform `-raw`）、形式を選ぶ（`--json`、kubectl `-o name`）の三つの型があった
+- `--parseable` は人間向けの出力との違いが名前に出ない。`--path-only` は「パスを出すだけで作らない」とも読める。`--output path` は出力先のファイルと読める。tmux `new-window -P` にならい、作ったうえでパスを出すと読める `--print-path` にした
+- 別名として `--porcelain` は残さない。使っているのはこのプラグインだけで、バージョンも 0.0.1 のため
 
 ### バージョン
 

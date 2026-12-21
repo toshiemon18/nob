@@ -42,7 +42,7 @@ T["run"] = MiniTest.new_set()
 T["run"]["passes the arguments and returns the lines of stdout"] = function()
   setup_cmd(fake_nob([[printf '%s\n' "$@"]]))
 
-  eq(run({ "create", "New", "--porcelain" }), { "create", "New", "--porcelain" })
+  eq(run({ "create", "New", "--print-path" }), { "create", "New", "--print-path" })
   eq(child.notifications(), {})
 end
 

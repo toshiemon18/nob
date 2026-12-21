@@ -64,7 +64,7 @@ template = "templates/note.md"   # nob create 用。vault 相対。省略時は 
 | `nob config -e \| --path \| --show \| --vault` | 設定ファイルを編集・パス表示・内容表示する。`--vault` は vault の絶対パスを出力する |
 | `nob version` | バージョンを表示する |
 
-`create` と `daily` は、`--porcelain` を付けるとノートの絶対パスだけを 1 行出力します。Neovim などのスクリプトから呼ぶときに使います。
+`create` と `daily` は、`--print-path`（`-P`）を付けるとノートの絶対パスだけを 1 行出力します。Neovim などのスクリプトから呼ぶときに使います。
 
 書き込み先は vault 内に限られます。vault の外を指すパスや絶対パスを渡すと、`Error:` を出して終了コード 1 で終わります。
 
