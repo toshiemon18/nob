@@ -19,3 +19,6 @@
 
 # Neovim プラグインのテストが取ってくる依存（mise run test:nvim）
 /deps/
+
+# Neovim の :helptags が生成する
+/doc/tags
