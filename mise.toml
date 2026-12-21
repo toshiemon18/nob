@@ -22,3 +22,10 @@ run = "rubyfmt -i ./"
 [tasks."generate:typesig"]
 description = "Generate type signature with typeprof"
 run = "ruby ./scripts/generate_rbs.rb"
+
+[tasks."test:nvim"]
+description = "Run the Neovim plugin tests with mini.test"
+run = """
+[ -d deps/mini.nvim ] || git -c advice.detachedHead=false clone --quiet --depth 1 --branch v0.19.0 https://github.com/echasnovski/mini.nvim deps/mini.nvim
+nvim --headless --noplugin -u tests/minimal_init.lua -c "lua MiniTest.run()"
+"""

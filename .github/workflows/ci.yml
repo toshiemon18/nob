@@ -25,3 +25,24 @@ jobs:
         run: brew install rubyfmt
       - name: Check formatting
         run: rubyfmt --check .
+  test-nvim:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        neovim: [stable, v0.10.4]
+    steps:
+      - uses: actions/checkout@v5
+      # テストの一部はこのリポジトリの nob を bundle exec で動かす
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: ".ruby-version"
+          bundler-cache: true
+      - uses: rhysd/action-setup-vim@v1
+        with:
+          neovim: true
+          version: ${{ matrix.neovim }}
+      - uses: jdx/mise-action@v2
+        with:
+          install: false
+      - run: mise run test:nvim
