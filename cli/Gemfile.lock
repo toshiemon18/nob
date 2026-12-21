@@ -4,20 +4,18 @@ PATH
     nob (0.0.1)
       front_matter_parser (~> 1.0)
       thor (~> 1.3)
-      toml-rb (~> 4.0)
+      toml-rb (>= 4, < 7)
       unicode-display_width (~> 3.2)
       zeitwerk (~> 2.6)
 
 GEM
   remote: https://rubygems.org/
   specs:
-    citrus (3.0.2)
     diff-lcs (1.6.2)
     front_matter_parser (1.0.1)
     logger (1.7.0)
     prism (2.3.0)
     prism (2.3.0-arm64-darwin)
-    racc (1.8.1)
     rake (13.4.2)
     rbs (4.3.0)
       logger
@@ -37,9 +35,7 @@ GEM
       rspec-support (~> 3.13.0)
     rspec-support (3.13.7)
     thor (1.5.0)
-    toml-rb (4.2.0)
-      citrus (~> 3.0, > 3.0)
-      racc (~> 1.7)
+    toml-rb (6.1.0)
     tsort (0.2.0)
     typeprof (0.33.2)
       prism (>= 1.4.0)
@@ -60,14 +56,12 @@ DEPENDENCIES
   typeprof
 
 CHECKSUMS
-  citrus (3.0.2) sha256=4ec2412fc389ad186735f4baee1460f7900a8e130ffe3f216b30d4f9c684f650
   diff-lcs (1.6.2) sha256=9ae0d2cba7d4df3075fe8cd8602a8604993efc0dfa934cff568969efb1909962
   front_matter_parser (1.0.1) sha256=bae298bda01db95788a4d6452f1670a3d198c6716c8d3727db9a95533deb7b7b
   logger (1.7.0) sha256=196edec7cc44b66cfb40f9755ce11b392f21f7967696af15d274dde7edff0203
   nob (0.0.1)
   prism (2.3.0) sha256=1a12f07cfc8627ae13036759d3b02347752badaadd596a2e98b88d12f38d3ad3
   prism (2.3.0-arm64-darwin) sha256=eb3e9d3553ab777df9551da6f98490b5235f3823ad42dc8704a58c007bd32c04
-  racc (1.8.1) sha256=4a7f6929691dbec8b5209a0b373bc2614882b55fc5d2e447a21aaa691303d62f
   rake (13.4.2) sha256=cb825b2bd5f1f8e91ca37bddb4b9aaf345551b4731da62949be002fa89283701
   rbs (4.3.0) sha256=b8d2b93b10b13599251ffc47545773b10856ca42be83b1339c743e28ed4c9ee0
   rspec (3.13.2) sha256=206284a08ad798e61f86d7ca3e376718d52c0bc944626b2349266f239f820587
@@ -76,7 +70,7 @@ CHECKSUMS
   rspec-mocks (3.13.8) sha256=086ad3d3d17533f4237643de0b5c42f04b66348c28bf6b9c2d3f4a3b01af1d47
   rspec-support (3.13.7) sha256=0640e5570872aafefd79867901deeeeb40b0c9875a36b983d85f54fb7381c47c
   thor (1.5.0) sha256=e3a9e55fe857e44859ce104a84675ab6e8cd59c650a49106a05f55f136425e73
-  toml-rb (4.2.0) sha256=10a48c91613e20cf63483a7a776767dfb3cd7d70e9327c0237443da601e13776
+  toml-rb (6.1.0) sha256=73a23b839e3e4d0d5f6b4ca6cdf39934cfe4808b2165d08229520370cc153180
   tsort (0.2.0) sha256=9650a793f6859a43b6641671278f79cfead60ac714148aabe4e3f0060480089f
   typeprof (0.33.2) sha256=aa777c684d578ed27dc3e5d4bc4104c9eb5a76eedf7f5dd3366d571eaa6ca7c3
   unicode-display_width (3.3.0) sha256=4b7aa66a4b11db50f6f7e98411215cd0dd10eaecb665d36eec5bcacb3fa0b613
