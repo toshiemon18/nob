@@ -19,7 +19,7 @@ Gem::Specification.new do |spec|
 
   spec.add_dependency "zeitwerk", "~> 2.6"
   spec.add_dependency "thor", "~> 1.3"
-  spec.add_dependency "toml-rb", "~> 4.0"
+  spec.add_dependency "toml-rb", ">= 4", "< 7"
   spec.add_dependency "front_matter_parser", "~> 1.0"
   spec.add_dependency "unicode-display_width", "~> 3.2"
 end
