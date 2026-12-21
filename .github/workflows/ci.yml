@@ -37,6 +37,9 @@ jobs:
         neovim: [stable, v0.10.4]
     env:
       BUNDLE_GEMFILE: ${{ github.workspace }}/cli/Gemfile
+      # mise に .ruby-version の Ruby を別に入れさせない。gem は setup-ruby の Ruby で入れてあり、
+      # mise の Ruby で bundle exec すると拡張（prism など）が見つからずに落ちる
+      MISE_DISABLE_TOOLS: ruby
     steps:
       - uses: actions/checkout@v5
       # テストの一部はこのリポジトリの nob を bundle exec で動かす
