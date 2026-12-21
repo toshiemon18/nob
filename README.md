@@ -77,10 +77,12 @@ mise run test              # RSpec
 mise run lint              # rubyfmt --check
 mise run fix               # rubyfmt で整形
 mise run generate:typesig  # typeprof で sig/ を再生成
+mise run test:nvim         # Neovim プラグインのテスト（mini.test）
 ```
 
 - フォーマッタは rubyfmt です。CI でも `rubyfmt --check` を実行します。
 - `sig/` の RBS は typeprof の生成物です。手で編集せず、`generate:typesig` で作り直してください。型検査（steep など）はまだ導入していません。
+- `test:nvim` は初回に mini.nvim を `deps/` へ取ってきて、`nvim --headless` で `tests/` を走らせます。Neovim 0.10 以上と、このリポジトリの `bundle install` が要ります（テストの一部はこのリポジトリの nob を動かします）。
 - 機能単位の開発記録は `docs/plans/`、設計判断は `docs/adr/` にあります。
 
 ## ライセンス
