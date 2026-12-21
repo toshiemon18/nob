@@ -4,12 +4,18 @@ Obsidian の vault をそのまま管理対象にして、CLI と Neovim から�
 
 設計の詳細は [docs/design.md](docs/design.md) を参照してください。
 
+リポジトリは CLI（`cli/` の下の gem）と Neovim プラグイン（ルートの `lua/` と `plugin/`）に分かれています。プラグインは CLI をサブプロセスとして呼びます。
+
 ## 必要なもの
 
 - Ruby 4.0 以上（バージョンは `.ruby-version` を参照）
 - Bundler
+- Neovim 0.10 以上（プラグインを使う場合）
+- [mise](https://mise.jdx.dev/)（開発する場合）
 
 ## インストール
+
+Neovim から使うなら、下の「Neovim」の lazy.nvim の設定だけで CLI もインストールされます。ここでは CLI だけを入れる手順を書きます。
 
 ```sh
 git clone https://github.com/toshiemon18/nob.git
@@ -25,9 +31,7 @@ bundle exec rake install   # cli/ で実行する
 nob version
 ```
 
-ソースを更新したら、もう一度 `bundle exec rake install` を実行してください。Neovim から使うなら、下の「Neovim」の `build` が更新のたびにこれを行います。
-
-リポジトリは CLI（`cli/`）と Neovim プラグイン（ルートの `lua/` と `plugin/`）に分かれています。
+ソースを更新したら、もう一度 `bundle exec rake install` を実行してください。lazy.nvim で入れた場合は、プラグインの更新のたびに `build` がこれを行います。
 
 ## 設定
 
@@ -56,17 +60,17 @@ template = "templates/note.md"   # nob create 用。vault 相対。省略時は 
 
 | コマンド | 説明 |
 |----------|------|
-| `nob create TITLE [--dir DIR] [--force] [--template PATH]` | ノートを作る。`--force` は既存ファイルをバックアップしてから作り直す。`--template`（`-t`）はその回だけ使うテンプレート |
-| `nob create --link LINK [--from PATH]` | 未解決のリンクの先にノートを作る。`/` を含まないリンクは `--from` のノートと同じディレクトリに、含むリンクは vault 直下からのパスに作る。画像などの添付を指すリンクはエラーになる |
+| `nob create TITLE [--dir DIR] [--force] [--template PATH] [--print-path]` | ノートを作る。`--force` は既存ファイルをバックアップしてから作り直す。`--template`（`-t`）はその回だけ使うテンプレート |
+| `nob create --link LINK [--from PATH] [--print-path]` | 未解決のリンクの先にノートを作る。`/` を含まないリンクは `--from` のノートと同じディレクトリに、含むリンクは vault 直下からのパスに作る。画像などの添付を指すリンクはエラーになる |
 | `nob list [--prefix PATH]` | vault 内のノートを vault 相対パスで 1 行ずつ出力する |
 | `nob show TITLE` | ノートのパス、サイズ、文字数、frontmatter、リンクとその解決先を表示する。TITLE は大文字と小文字を区別しない |
 | `nob links --unresolved` | vault 全体で、解決できないリンクと曖昧なリンクを `path:line: [[link]]` の形で出力する |
 | `nob resolve LINK [--from PATH]` | リンク 1 つを解決先の絶対パスにして出力する。曖昧なら候補を 1 行に 1 件、未解決なら何も出さない（いずれも exit 0） |
-| `nob daily [--force]` | 今日のデイリーノートを作る |
+| `nob daily [--force] [--print-path]` | 今日のデイリーノートを作る。中身のあるノートがすでにあれば、そのままにする |
 | `nob config -e \| --path \| --show \| --vault` | 設定ファイルを編集・パス表示・内容表示する。`--vault` は vault の絶対パスを出力する |
 | `nob version` | バージョンを表示する |
 
-`create` と `daily` は、`--print-path`（`-P`）を付けるとノートの絶対パスだけを 1 行出力します。Neovim などのスクリプトから呼ぶときに使います。
+`create` と `daily` は、`--print-path`（`-P`）を付けると、いつもどおりノートを作ったうえで、`Created: ...` などの文言の代わりにノートの絶対パスだけを 1 行出力します。作ったノートを開くスクリプト（Neovim プラグインなど）から呼ぶときに使います。
 
 書き込み先は vault 内に限られます。vault の外を指すパスや絶対パスを渡すと、`Error:` を出して終了コード 1 で終わります。
 
@@ -108,15 +112,16 @@ nob のエラー（`Error: `）と警告（`Warning: `）は `vim.notify` で出
 タスクは [mise](https://mise.jdx.dev/) で定義しています。初回は `mise trust` でこのリポジトリの `mise.toml` を信頼してください。
 
 ```sh
-mise run test              # RSpec（cli/ で実行）
+mise run test              # RSpec
 mise run lint              # rubyfmt --check
 mise run fix               # rubyfmt で整形
-mise run generate:typesig  # typeprof で sig/ を再生成
+mise run generate:typesig  # typeprof で cli/sig/ を再生成
 mise run test:nvim         # Neovim プラグインのテスト（mini.test）
 ```
 
+- CLI のタスク（`test` / `lint` / `fix` / `generate:typesig`）はルートから呼べて、`cli/` の中で動きます。
 - フォーマッタは rubyfmt です。CI でも `rubyfmt --check` を実行します。
-- `sig/` の RBS は typeprof の生成物です。手で編集せず、`generate:typesig` で作り直してください。型検査（steep など）はまだ導入していません。
+- `cli/sig/` の RBS は typeprof の生成物です。手で編集せず、`generate:typesig` で作り直してください。型検査（steep など）はまだ導入していません。
 - `test:nvim` は初回に mini.nvim を `deps/` へ取ってきて、`nvim --headless` で `tests/` を走らせます。Neovim 0.10 以上と、`cli/` での `bundle install` が要ります（テストの一部はこのリポジトリの nob を動かします）。
 - 機能単位の開発記録は `docs/plans/`、設計判断は `docs/adr/` にあります。
 
