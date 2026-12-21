@@ -17,6 +17,32 @@ module Nob
     FENCE = /\A {0,3}(`{3,}|~{3,})/
     FRONTMATTER = FrontMatterParser::SyntaxParser::Md.new
     INLINE_CODE = /(?<!`)(`+)(?!`).+?(?<!`)\1(?!`)/
+    # Obsidian が添付として扱う拡張子。リンク先がこれで終われば、ノートではなく添付を指している
+    ATTACHMENT_EXTENSIONS = %w[
+      avif
+      bmp
+      gif
+      jpeg
+      jpg
+      png
+      svg
+      webp
+      flac
+      m4a
+      mp3
+      ogg
+      wav
+      webm
+      3gp
+      mkv
+      mov
+      mp4
+      ogv
+      pdf
+      canvas
+      base
+    ]
+      .freeze
 
     # ノートの全文からリンクを取り出す。名前が空のリンク（[[#見出し]] など）は除く。
     # frontmatter、フェンスで囲んだコードブロック、インラインコードの中は無視する
@@ -46,6 +72,25 @@ module Nob
       stripped = text.strip
       links = extract(stripped)
       links.first if links.size == 1 && links.first.raw == stripped
+    end
+
+    # リンク先（Link#target）が添付を指しているか。拡張子の大文字と小文字は区別しない
+    # (String) -> bool
+    def self.attachment?(target)
+      ATTACHMENT_EXTENSIONS.include?(File.extname(target).delete_prefix(".").downcase)
+    end
+
+    # リンク先にノートを作るときの vault 相対パス。末尾の .md は付け直す
+    # / を含むリンクは vault 直下からのパス、含まないリンクは from のノートと同じディレクトリに置く
+    # @param target [String] リンク先の名前（Link#target）
+    # @param from [String] リンクを書いたノートの vault 相対パス（vault 直下なら "."）
+    # (String, from: String) -> String
+    def self.note_path(target, from:)
+      name = "#{target.delete_suffix(".md")}.md"
+      return name if target.include?("/")
+
+      dir = File.dirname(from)
+      dir == "." ? name : File.join(dir, name)
     end
 
     # 本文が始まる行の index。nob show と同じく front_matter_parser の判定で frontmatter を見つける

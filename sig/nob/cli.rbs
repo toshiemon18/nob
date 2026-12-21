@@ -6,7 +6,7 @@ module Nob
     def self.exit_on_failure?: -> true
     def self.start: (?Array[String], ?Hash[untyped, untyped]) -> untyped
     def version: -> nil
-    def create: (untyped) -> nil
+    def create: (?nil) -> nil
     def show: (untyped) -> nil
     def config: -> nil
     def daily: -> nil
@@ -15,7 +15,8 @@ module Nob
     def resolve: (untyped) -> untyped
     def invoke_command: (untyped, *untyped) -> bot
     def load_config: -> untyped
-    def render_create_content: (untyped, untyped) -> String
+    def create_target!: (untyped, nil) -> ([String, untyped] | [nil, untyped])
+    def render_create_content: (String?, untyped) -> String
     def format_daily_name: (untyped, Time) -> untyped
     def resolve_title!: (untyped, untyped, files: untyped) -> untyped
     def print_result: (untyped, String) -> nil

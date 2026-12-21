@@ -622,6 +622,112 @@ RSpec.describe Nob::Cli do
     ensure
       FileUtils.remove_entry(outside) if outside
     end
+
+    context("with --link") do
+      def create_from_link(*args)
+        capture_stdout { described_class.start(["create", "--link", *args]) }
+      end
+
+      def expect_error(args, message)
+        stderr = capture_stderr do
+          expect { capture_stdout { described_class.start(["create", *args]) } }
+            .to(raise_error(SystemExit) { |e| expect(e.status).to(eq(1)) })
+        end
+
+        expect(stderr).to(include("Error: #{message}"))
+      end
+
+      it "creates the note next to the --from note, titled by the link target without heading and alias" do
+        output = create_from_link("[[New#見出し|別名]]", "--from", "daily/2026-12-20.md", "--porcelain")
+
+        path = File.join(@vault, "daily/New.md")
+        expect(output).to(eq("#{path}\n"))
+        expect(File.read(path)).to(start_with("---\ntitle: New\n"))
+      end
+
+      it "accepts an absolute --from inside the vault" do
+        output = create_from_link("[[New]]", "--from", File.join(@vault, "projects/Hub.md"), "--porcelain")
+
+        expect(output).to(eq("#{File.join(@vault, "projects/New.md")}\n"))
+      end
+
+      it "creates the note at the vault root without --from" do
+        output = create_from_link("[[New]]")
+
+        expect(output).to(eq("Created: #{File.join(@vault, "New.md")}\n"))
+      end
+
+      it "takes a link with / as a path from the vault root, ignoring --from" do
+        output = create_from_link("[[projects/2026/New]]", "--from", "daily/2026-12-20.md", "--porcelain")
+
+        path = File.join(@vault, "projects/2026/New.md")
+        expect(output).to(eq("#{path}\n"))
+        expect(File.read(path)).to(start_with("---\ntitle: New\n"))
+      end
+
+      it "does not add another .md to a link that ends with .md" do
+        output = create_from_link("[[New.md]]", "--porcelain")
+
+        expect(output).to(eq("#{File.join(@vault, "New.md")}\n"))
+      end
+
+      it "treats a dot that is not an attachment extension as part of the title" do
+        output = create_from_link("[[v1.2]]", "--porcelain")
+
+        expect(output).to(eq("#{File.join(@vault, "v1.2.md")}\n"))
+      end
+
+      it "fails like TITLE when the note already exists, and recreates it with --force" do
+        create_from_link("[[Dup]]")
+        expect_error(["--link", "[[Dup]]"], "Note already exists: #{File.join(@vault, "Dup.md")}")
+
+        output = create_from_link("[[Dup]]", "--force")
+
+        expect(output).to(start_with("Recreated: #{File.join(@vault, "Dup.md")} (backup: "))
+      end
+
+      it "renders [note].template with the title from the link" do
+        FileUtils.mkdir_p(File.join(@vault, "templates"))
+        File.write(File.join(@vault, "templates/note.md"), "# {{title}}\n")
+        write_config("vault = \"#{@vault}\"\n[note]\ntemplate = \"templates/note.md\"\n")
+
+        create_from_link("[[projects/New]]")
+
+        expect(File.read(File.join(@vault, "projects/New.md"))).to(eq("# New\n"))
+      end
+
+      it "exits 1 without writing for a link to an attachment" do
+        expect_error(["--link", "![[diagram.PNG]]"], "not a note link: ![[diagram.PNG]]")
+        expect(Dir.children(@vault)).to(be_empty)
+      end
+
+      it "exits 1 for text that is not exactly one link" do
+        expect_error(["--link", "New"], "expected a single [[link]]: New")
+      end
+
+      it "exits 1 without writing when the link escapes the vault" do
+        expect_error(["--link", "[[../evil]]"], "path escapes the vault: ../evil.md")
+        expect(File.exist?(File.join(File.dirname(@vault), "evil.md"))).to(be(false))
+      end
+
+      it "exits 1 when --from is outside the vault" do
+        expect_error(["--link", "[[New]]", "--from", "../outside.md"], "--from is outside the vault: ../outside.md")
+      end
+
+      it "exits 1 when both TITLE and --link are given, or neither" do
+        expect_error(["New", "--link", "[[New]]"], "specify either TITLE or --link")
+        expect_error([], "specify either TITLE or --link")
+      end
+
+      it "exits 1 when --dir is given with --link" do
+        expect_error(["--link", "[[New]]", "--dir", "projects"], "--dir cannot be used with --link")
+      end
+
+      it "exits 1 when --from is given without --link" do
+        expect_error(["New", "--from", "daily/2026-12-20.md"], "--from can only be used with --link")
+        expect(Dir.children(@vault)).to(be_empty)
+      end
+    end
   end
 
   describe "#daily" do

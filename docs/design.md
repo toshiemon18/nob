@@ -99,6 +99,7 @@ q  → 終了
 
 ```
 nob create <title>           # ノート作成
+nob create --link <link> [--from <path>]  # 未解決のリンクからノート作成
 nob list [--prefix <path>]   # ノート一覧（prefixで絞り込み）
 nob show <title>             # メタデータ・リンク情報表示
 nob daily                    # デイリーノート作成
@@ -168,7 +169,7 @@ nob show <title>             # ノート情報参照
 - ノートはMarkdownファイルとして実ファイルで管理する
 - メタデータはfrontmatter（YAMLヘッダ）で管理する
 - 管理対象ディレクトリ（vault）はconfigで指定する
-- 書き込み先は vault 内に限る。`create` の title・`--dir`、`daily` の basePath・fileNameFormat に絶対パスや vault の外を指す `..` が含まれる場合は `Error: ` で終了する
+- 書き込み先は vault 内に限る。`create` の title・`--dir`・`--link`、`daily` の basePath・fileNameFormat に絶対パスや vault の外を指す `..` が含まれる場合は `Error: ` で終了する
   - 判定はパスの字句的な正規化（`File.expand_path`）で行い、symlink の追跡はしない
 - vault 内のファイルの一覧は `Dir.glob` で取り、隠しファイルと隠しディレクトリは含めない。ディレクトリかどうかは glob（readdir の d_type）で見分け、ファイルごとに stat はしない。WSL から Windows ドライブ上の vault を使うと、ファイルごとの stat だけで数秒かかるため（`docs/plans/2026-10-26_perf.md`）
   - ディレクトリへの symlink は含めず、中も辿らない。リンク先のない symlink はファイルとして含める
@@ -244,6 +245,7 @@ template = "templates/note.md"   # vault 相対。省略時は title / date の 
 
 - 使うテンプレートの優先順位は `--template` > `[note].template` > 既定の出力
 - 既定の出力は `YAML.dump` で作るので、`:` などを含むタイトルも正しくクォートされる
+- `TITLE` の代わりに `--link <link>` を渡すと、未解決のリンクの先にノートを作る（下の「新規ノート作成時の配置」）
 
 ---
 
@@ -395,7 +397,21 @@ Neovim からリンク先へジャンプするための入口。解決の規則�
 → /daily/new-note.md として作成
 ```
 
-リンクからの新規ノート作成のトリガーはNeovim連携側で定義する（フェーズ2以降）。
+CLI の入口は `nob create --link`。Neovim からは、リンクが未解決のときにこれを呼ぶ。
+
+```
+nob create --link '[[New#見出し|別名]]' --from daily/2024-03-27.md [--porcelain]
+```
+
+- `<link>` の形は `resolve` と同じ。不正なら `Error: expected a single [[link]]: <link>` / exit 1
+- タイトルはリンク先（`#` 以降と別名を除いたもの）の最後の要素。末尾の `.md` は除く（`[[New.md]]` から `New.md` を作る）
+- 作る場所
+  - リンク先が `/` を含む（`[[projects/New]]`）: vault 直下からのパス（`projects/New.md`）。Obsidian と同じ
+  - 含まない: `--from` のノートと同じディレクトリ。`--from` の解釈は `resolve --from` と同じで、省けば vault 直下
+- リンク先が Obsidian の添付の拡張子（png、jpg、svg、pdf、mp4、canvas など。一覧は `Nob::Links::ATTACHMENT_EXTENSIONS`）で終われば `Error: not a note link: <link>` / exit 1。大文字と小文字は区別しない。それ以外の `.` は名前の一部とみなす（`[[v1.2]]` から `v1.2.md` を作る）
+- `TITLE` と `--link` はどちらか一方だけ。`--dir` は `--link` と、`--from` は `TITLE` と併用できない
+- テンプレート、`--template`、`--force`、`--porcelain`、すでにあるときのエラー、vault の外を指すときのエラーは `TITLE` を渡したときと同じ
+- 作る前にリンク先が未解決か確かめるのは呼ぶ側（Neovim プラグイン）の責務。`create --link` は解決できるリンクでも作ろうとする
 
 ---
 
