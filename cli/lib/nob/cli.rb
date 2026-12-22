@@ -57,17 +57,8 @@ module Nob
         Nob::Templates.render(title: title, now: now, path: template_path)
       end
 
-      backup_path = nil
-      if Nob::Vault.exists?(path)
-        unless options[:force]
-          raise Nob::Error, "Note already exists: #{path}"
-        end
-
-        backup_path = Nob::Vault.backup(path)
-      end
-
-      Nob::Vault.write(path, content)
-      print_result(path, format_write_result(path, backup_path, recreated: !backup_path.nil?))
+      result = Nob::NoteWriter.write(path, content, on_existing: options[:force] ? :backup : :error, now: now)
+      print_result(path, format_write_result(result))
     end
 
     desc "show TITLE", "Print path, size, character count, and frontmatter for a note"
@@ -139,8 +130,7 @@ module Nob
       date_str = format_daily_name(settings.file_name_format, now)
       path = Nob::Vault.path_for(config.vault, settings.base_path, "#{date_str}.md")
 
-      exists = Nob::Vault.exists?(path)
-      if exists && !options[:force] && Nob::Vault.size(path) > 0
+      if !options[:force] && Nob::Vault.exists?(path) && Nob::Vault.size(path) > 0
         print_result(path, "Already exists: #{path}")
         return
       end
@@ -152,11 +142,9 @@ module Nob
         Nob::Templates.render(title: File.basename(date_str), now: now, path: template_path)
       end
 
-      backup_path = (Nob::Vault.backup(path, now: now) if exists && options[:force])
-      recreated = exists
-
-      Nob::Vault.write(path, content)
-      print_result(path, format_write_result(path, backup_path, recreated: recreated))
+      # --force なしでここに来るのは、ノートがないか 0 バイトのときだけ。空のノートはバックアップしない
+      result = Nob::NoteWriter.write(path, content, on_existing: options[:force] ? :backup : :replace, now: now)
+      print_result(path, format_write_result(result))
     end
 
     desc "list", "List notes under the vault"
@@ -281,12 +269,10 @@ module Nob
         puts(options[:print_path] ? path : message)
       end
 
-      def format_write_result(path, backup_path, recreated:)
-        if recreated
-          backup_path ? "Recreated: #{path} (backup: #{backup_path})" : "Recreated: #{path}"
-        else
-          "Created: #{path}"
-        end
+      def format_write_result(result)
+        label = result.status == :recreated ? "Recreated" : "Created"
+        backup = " (backup: #{result.backup_path})" if result.backup_path
+        "#{label}: #{result.path}#{backup}"
       end
 
       # resolve の距離の起点（vault 相対パス）。省いたら vault 直下のノートから書いたものとして測る

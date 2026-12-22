@@ -67,6 +67,7 @@ nob/
           keys.rb         # nob が読む設定キーの一覧
         vault.rb          # vault 内のファイル操作（パス組み立て、列挙、frontmatter、バックアップ）
         time_format.rb    # 日時の書式（strftime / moment）
+        note_writer.rb    # ノートの書き込み（既存ファイルの扱い、バックアップ）
         templates.rb      # テンプレートの facade（Templates.render / Templates.locate）
         templates/
           parser.rb       # 字句解析
@@ -204,6 +205,7 @@ nob show <title>             # ノート情報参照
 - 展開結果はそのまま書き込む。nob は frontmatter を足さず、YAML として正しいかも検証しない
 - テンプレートがない、構文エラーがある、未定義の変数がある場合は `Error: ` で終了し、ノートを作らない
 - テンプレートの展開に成功してから、`--force` のバックアップと書き込みを行う。失敗したときは既存ファイルにも vault にも手を付けない
+- `--force` は、新しい内容を同じディレクトリの一時ファイル（隠しファイル）に書き終えてから、元のノートをバックアップに移し、一時ファイルを rename する。書き込みに失敗しても元のノートは元のパスに残る
 - 変数はエスケープしない。frontmatter の中で使うときは `title: "{{title}}"` のようにクォートする。タイトルに `"` が含まれる場合は、クォートしても YAML として壊れる
 
 #### 変数展開
