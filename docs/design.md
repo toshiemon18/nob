@@ -15,7 +15,7 @@ ObsidianライクなノートをCLIおよびNeovimから操作できるノート
 
 ### 対象
 
-- `cli/lib/nob/` : コアロジック（Vault / Config / Templates）
+- `cli/lib/nob/` : コアロジック（Vault / Config / Links / Templates）
 - `cli/lib/nob/cli.rb` : CLIコマンド定義
 - `cli/exe/nob` : エントリーポイント
 - Neovimプラグイン（`lua/` と `plugin/`） : CLIをサブプロセスで呼び出す
@@ -65,6 +65,9 @@ nob/
           editor.rb       # nob config -e のエディタ起動
           key.rb          # 設定キー（section / name / default）
           keys.rb         # nob が読む設定キーの一覧
+        links.rb          # リンクの取り出しと、リンクから作るノートの場所
+        links/
+          resolver.rb     # リンク先をファイルに解決する
         vault.rb          # vault 内のファイル操作（パス組み立て、列挙、frontmatter、バックアップ）
         time_format.rb    # 日時の書式（strftime / moment）
         templates.rb      # テンプレートの facade（Templates.render / Templates.locate）
@@ -81,6 +84,7 @@ nob/
     nob.gemspec
   lua/nob/              # Neovim プラグイン（init / config / cli / link）
   plugin/nob.lua        # ユーザーコマンドの定義
+  doc/nob.txt           # プラグインのヘルプ（:help nob）
   tests/                # プラグインのテスト（mini.test）
   docs/
   mise.toml
@@ -90,9 +94,9 @@ nob/
 
 ## CLI仕様
 
-### ルートコマンド
+### ルートコマンド（未実装）
 
-`nob`単体で実行するとTUIを起動する。
+`nob`単体で実行するとTUIを起動する予定。今は Thor の既定どおり、コマンドの一覧を表示する。この節は TUI フェーズの構想で、`nob --prefix` もまだない。
 
 **TUI操作体系**
 ```
