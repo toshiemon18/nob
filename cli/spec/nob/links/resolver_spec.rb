@@ -60,6 +60,18 @@ RSpec.describe Nob::Links::Resolver do
     it "matches only at directory boundaries" do
       expect(resolve(["myprojects/Plan.md"], "projects/Plan")).to(eq(unresolved))
     end
+
+    it "matches directories case-insensitively after NFC" do
+      expect(resolve(["\u30AB\u3099/Plan.md"], "\u30AC/PLAN")).to(eq(resolved("\u30AB\u3099/Plan.md")))
+    end
+
+    it "does not resolve a target ending in a slash" do
+      expect(resolve(["projects/Plan.md", "projects.md"], "projects/")).to(eq(unresolved))
+    end
+
+    it "matches an attachment by its path" do
+      expect(resolve(["a/img/x.png", "b/x.png"], "img/x.png")).to(eq(resolved("a/img/x.png")))
+    end
   end
 
   context("with several candidates") do

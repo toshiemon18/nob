@@ -5,11 +5,9 @@ module Nob
       # @param files [Array<String>] vault 内の全ファイルの vault 相対パス
       def initialize(files)
         # 照合の鍵はファイルごとに 1 回だけ作る。この実行の間だけメモリに持つ
-        # / を含まないリンクはファイル名の鍵から引き、/ を含むリンクは [パス, パスの鍵] を順に調べる
         @by_basename = Hash.new { |hash, key| hash[key] = [] }
-        @by_path = files.map do |rel|
+        files.each do |rel|
           names(File.basename(rel)).each { |key| @by_basename[key] << rel }
-          [rel, names(rel)]
         end
       end
 
@@ -18,12 +16,12 @@ module Nob
       # (String, from: String) -> Resolution
       def resolve(target, from:)
         key = Nob::Vault.name_key(target)
-        candidates = if target.include?("/")
-          @by_path.filter_map do |rel, path_keys|
-            rel if path_keys.any? { |name| name == key || name.end_with?("/#{key}") }
+        # / を含むリンクも、最後の要素が同じファイルに絞ってから、パスの末尾と照合する
+        candidates = @by_basename.fetch(key[%r{[^/]*\z}], [])
+        if key.include?("/")
+          candidates = candidates.select do |rel|
+            names(rel).any? { |name| name == key || name.end_with?("/#{key}") }
           end
-        else
-          @by_basename.fetch(key, [])
         end
 
         return Resolution.new(status: :unresolved, paths: []) if candidates.empty?
