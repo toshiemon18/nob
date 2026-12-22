@@ -4,10 +4,15 @@
 module Nob
   class Nob::Config
     Nob::Config::DEFAULT_CONTENT: String
+    class Nob::Config::ParseError # failed to identify its superclass
+    end
+    class Nob::Config::InvalidValue # failed to identify its superclass
+    end
     def path: -> String
     def vault: -> String
     def self.default_path: -> String
     def self.load: (?path: String) -> Nob::Config
+    def self.parse: (String) -> untyped
     def self.ensure_exists: (String) -> Integer?
     def initialize: (path: String, data: untyped) -> void
     Nob::Config::DailySettings: untyped

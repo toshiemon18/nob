@@ -49,7 +49,11 @@ CLI 層 (`Nob::Cli`) は現状サブコマンド単位で `rescue Nob::Error => 
 | `nob resolve` の引数がちょうど 1 つのリンクでない | （無し、自前検出） | raise | `Nob::Error`（直接） |
 | `nob resolve --from` が vault の外 | `Vault::InvalidPath`（`Vault.relative_path`） | **ラップ**（`--from` を付ける） | `Nob::Error`（直接） |
 | `nob resolve --from` がディレクトリ | （無し、自前検出） | raise | `Nob::Error`（直接） |
-| frontmatter YAML が壊れている | `Psych::SyntaxError` | **ラップ** | `Vault::InvalidFrontmatter` |
+| `config.toml` が TOML として読めない | `TomlRB::Error` | **ラップ** | `Config::ParseError` |
+| 設定の値が文字列でない / セクションが表でない | （無し、自前検出） | raise | `Config::InvalidValue` |
+| frontmatter YAML が壊れている / エイリアスや許可しないタグを含む | `Psych::Exception` | **ラップ** | `Vault::InvalidFrontmatter` |
+| frontmatter がマッピングでない | （無し、自前検出） | raise | `Vault::InvalidFrontmatter` |
+| リンク先のない symlink を読む（`nob links` は捕まえて Warning にする） | `Errno::ENOENT` | **ラップ** | `Vault::BrokenSymlink` |
 | ノートが UTF-8 として読めない（`nob show`。`nob links` は捕まえて Warning にする） | （無し、`valid_encoding?` で自前検出） | raise | `Vault::InvalidEncoding` |
 | テンプレートのパスが vault を抜けている / 絶対パス（`--template`、`[note].template`、`[dailyNote].template`） | `Vault::InvalidPath` | **ラップ**（指定元を付ける） | `Templates::InvalidPath` |
 | テンプレートファイルが存在しない | （無し、自前検出） | raise | `Nob::Error`（直接） |

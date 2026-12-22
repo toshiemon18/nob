@@ -41,6 +41,21 @@ RSpec.describe Nob::Templates do
       end
     end
 
+    it "reads the template as UTF-8 whatever the default external encoding, without its BOM" do
+      Dir.mktmpdir("nob-templates") do |dir|
+        path = File.join(dir, "tpl.md")
+        File.binwrite(path, "\uFEFF# 見出し {{title}}\n")
+        original = Encoding.default_external
+        verbose, $VERBOSE = $VERBOSE, nil
+        Encoding.default_external = Encoding::US_ASCII
+
+        expect(described_class.render(path: path, title: title, now: now)).to(eq("# 見出し My Note\n"))
+      ensure
+        Encoding.default_external = original
+        $VERBOSE = verbose
+      end
+    end
+
     it "raises Nob::Error mentioning the path when path points at a missing file" do
       Dir.mktmpdir("nob-templates") do |dir|
         missing = File.join(dir, "absent.md")
