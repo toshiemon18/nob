@@ -260,6 +260,7 @@ template = "templates/note.md"   # vault 相対。省略時は title / date の 
 
 - 使うテンプレートの優先順位は `--template` > `[note].template` > 既定の出力
 - 既定の出力は `YAML.dump` で作るので、`:` などを含むタイトルも正しくクォートされる
+- `TITLE` に `/` を含めると、そのディレクトリに作る。タイトル（`{{title}}` と既定の frontmatter）は最後の要素だけ（`projects/New` なら `New`）。`--link` と `daily` も同じ
 - `TITLE` の代わりに `--link <link>` を渡すと、未解決のリンクの先にノートを作る（下の「新規ノート作成時の配置」）
 
 ---

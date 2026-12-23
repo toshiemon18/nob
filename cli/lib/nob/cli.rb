@@ -242,7 +242,8 @@ module Nob
         if raw.nil?
           raise Nob::Error, "--from can only be used with --link" if options[:from]
 
-          return [title, Nob::Vault.path_for(vault, options[:dir], "#{title}.md")]
+          # TITLE が "projects/New" のようにディレクトリを含んでも、タイトルは最後の要素だけ（--link や daily と同じ）
+          return [File.basename(title), Nob::Vault.path_for(vault, options[:dir], "#{title}.md")]
         end
 
         raise Nob::Error, "--dir cannot be used with --link" if options[:dir]
