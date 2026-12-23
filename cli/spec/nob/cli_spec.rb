@@ -1139,6 +1139,17 @@ RSpec.describe Nob::Cli do
       expect(stdout).to(eq("good.md:1: [[gone]]\n"))
     end
 
+    it "warns about a broken symlink and keeps scanning" do
+      File.symlink(File.join(@vault, "nowhere.md"), File.join(@vault, "dangling.md"))
+      touch("good.md", "[[gone]]\n")
+
+      stdout = nil
+      stderr = capture_stderr { stdout = capture_stdout { described_class.start(["links", "--unresolved"]) } }
+
+      expect(stderr).to(eq("Warning: skipped dangling.md: broken symlink\n"))
+      expect(stdout).to(eq("good.md:1: [[gone]]\n"))
+    end
+
     it "exits 1 without --unresolved" do
       stderr = capture_stderr do
         expect {

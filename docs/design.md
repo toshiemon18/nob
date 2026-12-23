@@ -174,7 +174,8 @@ nob show <title>             # ノート情報参照
 - `$EDITOR` は `code -w` のような引数付きを許容するため shell 形式で起動する。ユーザ自身の環境変数を信頼する前提で、信頼できない `$EDITOR`（例: `evil; rm -rf ~`）の保護は行わない
 - nob が知らないキーがあれば、キーごとに `Warning: unknown config key [note].tempalte in <config のパス> (did you mean [note].template?)` を stderr に出し、そのまま続行する。候補は似たキーがあるときだけ付ける
   - 検査するのは config を読むコマンド（create / show / daily / list / links / resolve と `config --vault`）だけ。`nob config` の `-e` / `--path` / `--show` は検査しないので、vault が未設定でも編集できる
-  - 値の型は検査しない
+- 値はどれも文字列で書く。文字列でない値や、表でないセクション（`note = 1`）は、そのキーを読むコマンドが `Error: [note] must be a table in the config file` のように終了する。コマンドが使わないキーの型は検査しない
+- TOML として読めなければ `Error: invalid TOML in <config のパス>: ...` / exit 1
 
 ---
 
@@ -371,7 +372,7 @@ daily/2024-03-27.md:15: [[Note]] (ambiguous: a/Note.md, b/Note.md)
 - `<ノートの vault 相対パス>:<行番号>: <リンク>` の形で 1 行に 1 件。行番号はファイル先頭から数える（Neovim の quickfix にそのまま読み込める）
 - 並びはパス順、同じノートの中では行順。重複は除かない
 - 見つかっても終了コードは 0
-- UTF-8 として読めないノートは `Warning: skipped <path>: invalid UTF-8` を出して飛ばす
+- UTF-8 として読めないノートは `Warning: skipped <path>: invalid UTF-8`、リンク先のない symlink は `Warning: skipped <path>: broken symlink` を出して飛ばす
 
 #### リンク 1 つの解決 `nob resolve`
 

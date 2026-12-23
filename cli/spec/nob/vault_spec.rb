@@ -413,6 +413,17 @@ RSpec.describe Nob::Vault do
 
       expect { described_class.read(abs) }.to(raise_error(Nob::Vault::InvalidEncoding, "invalid UTF-8 in #{abs}"))
     end
+
+    it "raises BrokenSymlink for a symlink whose target does not exist" do
+      abs = File.join(vault, "dangling.md")
+      File.symlink(File.join(vault, "gone.md"), abs)
+
+      expect { described_class.read(abs) }.to(raise_error(Nob::Vault::BrokenSymlink, "broken symlink: #{abs}"))
+    end
+
+    it "lets ENOENT through for a file that is simply missing" do
+      expect { described_class.read(File.join(vault, "missing.md")) }.to(raise_error(Errno::ENOENT))
+    end
   end
 
   describe ".frontmatter" do
@@ -480,6 +491,22 @@ RSpec.describe Nob::Vault do
         described_class.frontmatter(abs)
       }
         .to(raise_error(Nob::Vault::InvalidFrontmatter))
+    end
+
+    it "raises InvalidFrontmatter for YAML aliases and classes that are not permitted" do
+      ["a: &x 1\nb: *x", "a: !ruby/object:Object {}"].each do |yaml|
+        expect { described_class.frontmatter("n.md", "---\n#{yaml}\n---\nbody\n") }.to(
+          raise_error(Nob::Vault::InvalidFrontmatter, /\Ainvalid YAML frontmatter in n\.md: /)
+        )
+      end
+    end
+
+    it "raises InvalidFrontmatter when the YAML is not a mapping" do
+      ["- a\n- b", "just text"].each do |yaml|
+        expect { described_class.frontmatter("n.md", "---\n#{yaml}\n---\nbody\n") }.to(
+          raise_error(Nob::Vault::InvalidFrontmatter, "invalid YAML frontmatter in n.md: expected key: value pairs")
+        )
+      end
     end
   end
 end

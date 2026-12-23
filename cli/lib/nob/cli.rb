@@ -180,6 +180,9 @@ module Nob
         rescue Nob::Vault::InvalidEncoding
           warn("Warning: skipped #{rel}: invalid UTF-8")
           next
+        rescue Nob::Vault::BrokenSymlink
+          warn("Warning: skipped #{rel}: broken symlink")
+          next
         end
 
         Nob::Links.extract(text).each do |link|
