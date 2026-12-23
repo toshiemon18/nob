@@ -23,11 +23,6 @@ description = "Auto formtting with rubyfmt"
 dir = "{{config_root}}/cli"
 run = "rubyfmt -i ./"
 
-[tasks."generate:typesig"]
-description = "Generate type signature with typeprof"
-dir = "{{config_root}}/cli"
-run = "ruby ./scripts/generate_rbs.rb"
-
 [tasks."test:nvim"]
 description = "Run the Neovim plugin tests with mini.test"
 run = """
