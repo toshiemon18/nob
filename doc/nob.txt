@@ -37,6 +37,7 @@ nob.setup({opts})
 >lua
     require("nob").setup({
       cmd = { "nob" },
+      timeout = 10000,
     })
 <
     lazy.nvim では `opts = { ... }` と書けば setup が呼ばれる。
@@ -51,6 +52,11 @@ nob.setup({opts})
 <
         `bundle exec` は起動に 100 ms ほど上乗せするので、普段は gem として
         入れた `nob` を使うほうがよい。
+
+                                                             *nob-timeout*
+    timeout ~
+        nob の終了を待つ上限（ミリ秒）。正の数。既定値: `10000`
+        待つ間は Neovim も止まる。過ぎたら nob を止め、エラーを通知する。
 
 ==============================================================================
 4. コマンド                                                 *nob-commands*
@@ -147,7 +153,8 @@ lazy.nvim の `keys` に書いてもよい。
 7. 通知                                                *nob-notifications*
 
 メッセージは |vim.notify()| で出す（title は "nob"）。
-- nob の `Error: ` の行と、nob を起動できなかったとき: ERROR
+- nob の `Error: ` の行と、nob を起動できなかったとき、時間内に終わらな
+  かったとき: ERROR
 - nob の `Warning: ` の行: WARN
 - カーソルがリンクの上にないなど、プラグイン自身の警告: WARN
 

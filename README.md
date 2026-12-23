@@ -88,6 +88,7 @@ lazy.nvim の `build` で、プラグインと同じ checkout から CLI の gem
   cmd = { "NobDaily", "NobCreate", "NobFollow" },
   opts = {
     cmd = { "nob" }, -- nob の起動コマンド。gem にせず使うなら { "bundle", "exec", "/path/to/nob/cli/exe/nob" } など
+    timeout = 10000, -- nob の終了を待つ上限（ミリ秒）
   },
 }
 ```

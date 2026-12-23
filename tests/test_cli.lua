@@ -37,6 +37,13 @@ T["setup"]["rejects a cmd that is not a non-empty list"] = function()
   end
 end
 
+T["setup"]["rejects a timeout that is not a positive number"] = function()
+  for _, timeout in ipairs({ "1000", 0, -1 }) do
+    local ok = child.lua_get("pcall(require('nob').setup, { timeout = ... })", { timeout })
+    eq(ok, false)
+  end
+end
+
 T["run"] = MiniTest.new_set()
 
 T["run"]["passes the arguments and returns the lines of stdout"] = function()
@@ -75,6 +82,15 @@ T["run"]["notifies the exit code when nob fails silently"] = function()
 
   eq(run({ "daily" }), vim.NIL)
   eq(child.notifications(), { { msg = "sh exited with code 3", level = levels.ERROR } })
+end
+
+T["run"]["stops nob and notifies an ERROR when it does not finish within the timeout"] = function()
+  child.lua("require('nob').setup({ cmd = ..., timeout = 100 })", { fake_nob("exec sleep 30") })
+
+  local start = vim.uv.hrtime()
+  eq(run({ "daily" }), vim.NIL)
+  eq((vim.uv.hrtime() - start) / 1e9 < 10, true)
+  eq(child.notifications(), { { msg = "sh did not finish within 100 ms", level = levels.ERROR } })
 end
 
 T["run"]["notifies an ERROR when nob cannot be started"] = function()

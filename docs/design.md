@@ -455,7 +455,7 @@ nob create --link '[[New#見出し|別名]]' --from daily/2024-03-27.md [--print
 プラグインはこのリポジトリの `lua/` と `plugin/` に置く。CLI と同じ PR で変えられ、バージョンもずれない。経緯は `docs/plans/2026-12-02_nvim-plugin.md`。
 
 - Neovim 0.10 以上（`vim.system` を使う）。nob は同期で呼ぶ（`vim.system():wait()`）
-- `require("nob").setup({ cmd = { "nob" } })`。`cmd` は nob の起動コマンドで、`bundle exec` などに変えられる。`setup` では nob を呼ばない
+- `require("nob").setup({ cmd = { "nob" }, timeout = 10000 })`。`timeout`（ミリ秒）を過ぎても nob が終わらなければ、止めて ERROR を通知する。`cmd` は nob の起動コマンドで、`bundle exec` などに変えられる。`setup` では nob を呼ばない
 - vault の設定はプラグインに持たせない。要るときに `nob config --vault` に問い合わせ、セッションの間キャッシュする
 - リンクの解釈（ターゲットの取り出し、解決、作る場所）は CLI が持つ。プラグインはカーソル下のリンク文字列を取り出して渡し、結果を開くだけ
 - 人間向けの文言には依存しない。stdout は `--print-path` か `resolve` の行数で読み、stderr の `Error: ` は ERROR、`Warning: ` は WARN で `vim.notify` に流す。`Error: ` の行がなければ stderr 全体を出す

@@ -24,14 +24,21 @@ local function report_stderr(stderr)
 end
 
 -- nob に args を渡して呼ぶ。成功すれば stdout の行（末尾の空行は除く）を返す。
--- 起動できない、または終了コードが 0 以外なら ERROR を通知して nil を返す
+-- 起動できない、時間内に終わらない、または終了コードが 0 以外なら ERROR を通知して nil を返す
 function M.run(args)
   local cmd = vim.list_extend(vim.deepcopy(config.options.cmd), args)
+  local timeout = config.options.timeout
   local ok, result = pcall(function()
-    return vim.system(cmd, { text = true }):wait()
+    return vim.system(cmd, { text = true }):wait(timeout)
   end)
   if not ok then
     notify("failed to run " .. cmd[1] .. ": " .. tostring(result), vim.log.levels.ERROR)
+    return nil
+  end
+
+  -- wait は時間切れで nob を SIGKILL し、code を 124 にする。それでも終わらなければ nil を返す
+  if result == nil or result.code == 124 then
+    notify(cmd[1] .. " did not finish within " .. timeout .. " ms", vim.log.levels.ERROR)
     return nil
   end
 
