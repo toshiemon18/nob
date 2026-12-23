@@ -15,7 +15,7 @@ module Nob
       # @param from [String] リンクを書いたノートの vault 相対パス
       # (String, from: String) -> Resolution
       def resolve(target, from:)
-        key = Nob::Vault.name_key(target)
+        key = Nob::NameNormalizer.normalize(target)
         # / を含むリンクも、最後の要素が同じファイルに絞ってから、パスの末尾と照合する
         candidates = @by_basename.fetch(key[%r{[^/]*\z}], [])
         if key.include?("/")
@@ -38,7 +38,7 @@ module Nob
       private
 
       # 2 つのファイルのディレクトリ間の距離。共通の祖先まで上がる段数と、そこから下る段数の和
-      # ディレクトリ名も、ファイル名と同じく name_key で比べる
+      # ディレクトリ名も、ファイル名と同じく正規化して比べる
       def distance(from, to)
         from_dirs = dirs(from)
         to_dirs = dirs(to)
@@ -47,12 +47,12 @@ module Nob
       end
 
       def dirs(path)
-        (File.dirname(path).split("/") - ["."]).map { |dir| Nob::Vault.name_key(dir) }
+        (File.dirname(path).split("/") - ["."]).map { |dir| Nob::NameNormalizer.normalize(dir) }
       end
 
       # path に当たるリンク先の鍵。ノートは .md の有無どちらでも当たる
       def names(path)
-        [path, path.delete_suffix(".md")].uniq.map { |name| Nob::Vault.name_key(name) }
+        [path, path.delete_suffix(".md")].uniq.map { |name| Nob::NameNormalizer.normalize(name) }
       end
     end
   end

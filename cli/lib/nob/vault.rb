@@ -160,18 +160,12 @@ module Nob
       File.join(File.realpath(existing), *rest)
     end
 
-    # ノート名やリンク先を照合するための鍵。NFC に正規化し、大文字と小文字を区別しない
-    # LANG=C の ARGV（ASCII-8BIT）も UTF-8 として扱い直し、不正なバイトは置き換えてから正規化する
-    def self.name_key(name)
-      name.dup.force_encoding(Encoding::UTF_8).scrub.unicode_normalize(:nfc).downcase(:fold)
-    end
-
     # ファイル名（拡張子を除く）が title と一致するノートの vault 相対パス
     # files（Vault.files の結果）を渡せば、vault を走査し直さずにそれを使う
     def self.find_notes(vault, title, files: nil)
-      key = name_key(title)
+      key = Nob::NameNormalizer.normalize(title)
       notes = files ? files.select { |rel| rel.end_with?(".md") } : list(vault)
-      notes.select { |rel| name_key(File.basename(rel, ".md")) == key }
+      notes.select { |rel| Nob::NameNormalizer.normalize(File.basename(rel, ".md")) == key }
     end
 
     # ファイルを UTF-8 として読む。既定の外部エンコーディング（LANG）には左右されない。先頭の BOM は除く
