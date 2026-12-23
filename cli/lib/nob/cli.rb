@@ -57,7 +57,7 @@ module Nob
         Nob::Templates.render(title: title, now: now, path: template_path)
       end
 
-      result = Nob::NoteWriter.write(path, content, on_existing: options[:force] ? :backup : :error, now: now)
+      result = Nob::Vault.write(path, content, on_existing: options[:force] ? :backup : :error, now: now)
       print_result(path, format_write_result(result))
     end
 
@@ -143,7 +143,7 @@ module Nob
       end
 
       # --force なしでここに来るのは、ノートがないか 0 バイトのときだけ。空のノートはバックアップしない
-      result = Nob::NoteWriter.write(path, content, on_existing: options[:force] ? :backup : :replace, now: now)
+      result = Nob::Vault.write(path, content, on_existing: options[:force] ? :backup : :replace, now: now)
       print_result(path, format_write_result(result))
     end
 

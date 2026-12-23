@@ -89,28 +89,84 @@ RSpec.describe Nob::Vault do
   end
 
   describe ".write" do
-    it "writes content to the path" do
-      target = File.join(vault, "a.md")
+    let(:now) { Time.new(2026, 12, 23, 9, 5, 2) }
+    let(:path) { File.join(vault, "daily/note.md") }
+    let(:backup_path) { File.join(vault, "daily/note.backup-20261223-090502.md") }
 
-      described_class.write(target, "hello")
-
-      expect(File.read(target)).to(eq("hello"))
+    def write(content, on_existing:)
+      described_class.write(path, content, on_existing: on_existing, now: now)
     end
 
-    it "creates intermediate directories" do
-      target = File.join(vault, "deep/nested/dir/a.md")
-
-      described_class.write(target, "hi")
-
-      expect(File.read(target)).to(eq("hi"))
+    def result(status, backup_path: nil)
+      described_class::WriteResult.new(status: status, path: path, backup_path: backup_path)
     end
 
-    it "overwrites an existing file without error" do
-      target = touch("a.md", "old")
+    # 隠しファイルも含めた、ノートのディレクトリの中身
+    def entries = Dir.children(File.dirname(path)).sort
 
-      described_class.write(target, "new")
+    it "creates a missing note and its directories, whatever on_existing is" do
+      %i[error backup replace].each do |on_existing|
+        expect(write("new", on_existing: on_existing)).to(eq(result(:created)))
+        expect(File.read(path)).to(eq("new"))
+        expect(entries).to(eq(["note.md"]))
+        File.delete(path)
+      end
+    end
 
-      expect(File.read(target)).to(eq("new"))
+    it "raises and keeps the note with on_existing: :error" do
+      touch("daily/note.md", "old")
+
+      expect { write("new", on_existing: :error) }.to(raise_error(Nob::Error, "Note already exists: #{path}"))
+      expect(File.read(path)).to(eq("old"))
+    end
+
+    it "overwrites without a backup with on_existing: :replace" do
+      touch("daily/note.md", "")
+
+      expect(write("new", on_existing: :replace)).to(eq(result(:recreated)))
+      expect(File.read(path)).to(eq("new"))
+      expect(entries).to(eq(["note.md"]))
+    end
+
+    it "rejects an unknown on_existing" do
+      touch("daily/note.md", "old")
+
+      expect { write("new", on_existing: :keep) }.to(raise_error(ArgumentError))
+      expect(File.read(path)).to(eq("old"))
+    end
+
+    context("with on_existing: :backup") do
+      it "moves the old note to a timestamped backup and leaves no temporary file" do
+        touch("daily/note.md", "old")
+
+        expect(write("new", on_existing: :backup)).to(eq(result(:recreated, backup_path: backup_path)))
+        expect(File.read(path)).to(eq("new"))
+        expect(File.read(backup_path)).to(eq("old"))
+        expect(entries).to(eq(["note.backup-20261223-090502.md", "note.md"]))
+      end
+
+      it "keeps the old note in place when the new content cannot be written" do
+        touch("daily/note.md", "old")
+        # 途中まで書いたところでディスクがいっぱいになる
+        allow(File).to(receive(:write)) do |target, _content|
+          File.binwrite(target, "ne")
+          raise Errno::ENOSPC
+        end
+
+        expect { write("new", on_existing: :backup) }.to(raise_error(Errno::ENOSPC))
+        expect(File.read(path)).to(eq("old"))
+        expect(entries).to(eq(["note.md"]))
+      end
+
+      it "keeps the old note in place when the backup already exists" do
+        touch("daily/note.md", "old")
+        touch("daily/note.backup-20261223-090502.md", "older")
+
+        expect { write("new", on_existing: :backup) }.to(raise_error(Nob::Error, /backup target already exists/))
+        expect(File.read(path)).to(eq("old"))
+        expect(File.read(backup_path)).to(eq("older"))
+        expect(entries).to(eq(["note.backup-20261223-090502.md", "note.md"]))
+      end
     end
   end
 
@@ -365,30 +421,6 @@ RSpec.describe Nob::Vault do
       touch("projects/Plan.md")
 
       expect(described_class.find_notes(vault, "Plan", files: ["archive/Plan.md"])).to(eq(["archive/Plan.md"]))
-    end
-  end
-
-  describe ".backup" do
-    it "renames the file with a timestamp suffix and returns the new path" do
-      abs = touch("a.md", "original")
-      now = Time.new(2026, 4, 27, 10, 30, 45)
-
-      result = described_class.backup(abs, now: now)
-
-      expect(result).to(eq(File.join(vault, "a.backup-20260427-103045.md")))
-      expect(File.exist?(abs)).to(be(false))
-      expect(File.read(result)).to(eq("original"))
-    end
-
-    it "raises Nob::Error when the backup target already exists" do
-      abs = touch("a.md", "x")
-      now = Time.new(2026, 4, 27, 10, 30, 45)
-      File.write(File.join(vault, "a.backup-20260427-103045.md"), "blocker")
-
-      expect {
-        described_class.backup(abs, now: now)
-      }
-        .to(raise_error(Nob::Error, /backup target already exists/))
     end
   end
 

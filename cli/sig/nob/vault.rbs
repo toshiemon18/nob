@@ -19,7 +19,11 @@ module Nob
     def self.path_for: (untyped, *nil, ?label: String) -> String
     def self.exists?: (untyped) -> bool
     def self.size: (untyped) -> Integer
-    def self.write: (untyped, untyped) -> Integer
+    Nob::Vault::WriteResult: untyped
+    def self.write: (untyped, untyped, on_existing: untyped, now: untyped) -> untyped
+    def self.write_file: (String, untyped) -> Integer
+    def self.replace_with_backup: (untyped, untyped, now: untyped) -> String
+    def self.backup: (untyped, now: untyped) -> String
     def self.list: (untyped, ?prefix: nil) -> Array[String]
     def self.files: (untyped) -> Array[String]
     def self.glob_files: (String, base: String) -> Array[String]
@@ -27,7 +31,6 @@ module Nob
     def self.realpath_existing: (String) -> String
     def self.name_key: (String) -> String
     def self.find_notes: (untyped, untyped, ?files: nil) -> Array[String]
-    def self.backup: (untyped, ?now: Time) -> String
     def self.read: (untyped) -> String
     def self.frontmatter: (untyped, ?String) -> Hash[:body | :frontmatter, Hash[untyped, untyped]]
     def self.normalize_prefix: (nil, vault: untyped) -> nil

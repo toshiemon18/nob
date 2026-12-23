@@ -67,7 +67,6 @@ nob/
           keys.rb         # nob が読む設定キーの一覧
         vault.rb          # vault 内のファイル操作（パス組み立て、列挙、frontmatter、バックアップ）
         time_format.rb    # 日時の書式（strftime / moment）
-        note_writer.rb    # ノートの書き込み（既存ファイルの扱い、バックアップ）
         templates.rb      # テンプレートの facade（Templates.render / Templates.locate）
         templates/
           parser.rb       # 字句解析
