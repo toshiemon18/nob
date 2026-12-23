@@ -60,6 +60,18 @@ RSpec.describe Nob::Config do
       FileUtils.remove_entry(cfg_dir) if cfg_dir
     end
 
+    it "raises ParseError naming the file when the TOML is broken or defines a key twice" do
+      ["vault = \n", "vault = \"a\"\nvault = \"b\"\n"].each do |toml|
+        path, cfg_dir = write_config(toml)
+
+        expect { described_class.load(path: path) }.to(
+          raise_error(Nob::Config::ParseError, /\Ainvalid TOML in #{Regexp.escape(path)}: /)
+        )
+      ensure
+        FileUtils.remove_entry(cfg_dir) if cfg_dir
+      end
+    end
+
     it "freezes the resolved vault path so #vault stays valid even if the directory is removed afterwards" do
       vault = Dir.mktmpdir("nob-vault")
       path, cfg_dir = write_config("vault = \"#{vault}\"\n")

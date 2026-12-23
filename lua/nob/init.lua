@@ -36,7 +36,8 @@ function M.create(title)
     notify("nob: a title is required", vim.log.levels.ERROR)
     return
   end
-  edit_printed_path(cli.run({ "create", title, "--print-path" }))
+  -- "--" より後ろは、"-" で始まってもオプションではなくタイトルとして読まれる
+  edit_printed_path(cli.run({ "create", "--print-path", "--", title }))
 end
 
 -- 候補を vault 相対パスで見せる

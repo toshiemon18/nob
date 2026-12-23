@@ -19,6 +19,9 @@ module Nob
     class InvalidEncoding < Nob::Error
     end
 
+    class BrokenSymlink < Nob::Error
+    end
+
     YAML_LOADER = FrontMatterParser::Loader::Yaml.new(
       allowlist_classes: [Date, Time]
     )
@@ -131,13 +134,23 @@ module Nob
       raise InvalidEncoding, "invalid UTF-8 in #{path}" unless text.valid_encoding?
 
       text
+    rescue Errno::ENOENT
+      # リンク切れの symlink は利用者が直すまで続く状態なので知らせる。読む前に消えたファイルは素通しする
+      raise unless File.symlink?(path)
+
+      raise BrokenSymlink, "broken symlink: #{path}"
     end
 
     # text を渡せば、ファイルを読み直さずにそれを解析する。path はエラーメッセージに使う
     def self.frontmatter(path, text = read(path))
       parsed = FrontMatterParser::Parser.new(:md, loader: YAML_LOADER).call(text)
-      {frontmatter: parsed.front_matter || {}, body: parsed.content}
-    rescue Psych::SyntaxError => e
+      frontmatter = parsed.front_matter || {}
+      unless frontmatter.is_a?(Hash)
+        raise InvalidFrontmatter, "invalid YAML frontmatter in #{path}: expected key: value pairs"
+      end
+
+      {frontmatter: frontmatter, body: parsed.content}
+    rescue Psych::Exception => e
       raise InvalidFrontmatter, "invalid YAML frontmatter in #{path}: #{e.message}"
     end
 

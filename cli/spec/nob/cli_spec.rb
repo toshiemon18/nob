@@ -468,6 +468,14 @@ RSpec.describe Nob::Cli do
       expect(content).to(match(/\A---\ntitle: '会議: 定例'\ndate: \d{4}-\d{2}-\d{2}\n---\n\n\z/))
     end
 
+    it "titles the note by the last element when TITLE has directories" do
+      output = capture_stdout { described_class.start(["create", "projects/2026/v1.2"]) }
+
+      path = File.join(@vault, "projects/2026/v1.2.md")
+      expect(output).to(eq("Created: #{path}\n"))
+      expect(File.read(path)).to(start_with("---\ntitle: v1.2\n"))
+    end
+
     context("with [note].template configured") do
       def configure_note_template(template_body, path: "templates/note.md")
         if template_body
@@ -1136,6 +1144,17 @@ RSpec.describe Nob::Cli do
       stderr = capture_stderr { stdout = capture_stdout { described_class.start(["links", "--unresolved"]) } }
 
       expect(stderr).to(eq("Warning: skipped bad.md: invalid UTF-8\n"))
+      expect(stdout).to(eq("good.md:1: [[gone]]\n"))
+    end
+
+    it "warns about a broken symlink and keeps scanning" do
+      File.symlink(File.join(@vault, "nowhere.md"), File.join(@vault, "dangling.md"))
+      touch("good.md", "[[gone]]\n")
+
+      stdout = nil
+      stderr = capture_stderr { stdout = capture_stdout { described_class.start(["links", "--unresolved"]) } }
+
+      expect(stderr).to(eq("Warning: skipped dangling.md: broken symlink\n"))
       expect(stdout).to(eq("good.md:1: [[gone]]\n"))
     end
 

@@ -27,7 +27,7 @@ module Nob
       if path
         raise Nob::Error, "template file not found: #{path}" unless File.exist?(path)
 
-        content = File.read(path)
+        content = Nob::Vault.read(path)
       end
 
       Renderer.render(content, title: title, now: now)

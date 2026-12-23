@@ -39,5 +39,19 @@ RSpec.describe Nob::Config::Key do
 
       expect(vault.read({"vault" => "/v"})).to(eq("/v"))
     end
+
+    it "raises InvalidValue when the section is not a table" do
+      expect { key.read({"dailyNote" => 1}) }.to(
+        raise_error(Nob::Config::InvalidValue, "[dailyNote] must be a table in the config file")
+      )
+    end
+
+    it "raises InvalidValue when the value is not a string" do
+      [1, false, ["daily/"]].each do |value|
+        expect { key.read({"dailyNote" => {"basePath" => value}}) }.to(
+          raise_error(Nob::Config::InvalidValue, "[dailyNote].basePath must be a string in the config file")
+        )
+      end
+    end
   end
 end

@@ -24,6 +24,12 @@ module Nob
       # template = "templates/note.md"
     TOML
 
+    class ParseError < Nob::Error
+    end
+
+    class InvalidValue < Nob::Error
+    end
+
     attr_reader :path, :vault
 
     def self.default_path
@@ -34,8 +40,16 @@ module Nob
 
     def self.load(path: default_path)
       ensure_exists(path)
-      new(path: path, data: TomlRB.load_file(path))
+      new(path: path, data: parse(path))
     end
+
+    def self.parse(path)
+      TomlRB.load_file(path)
+    rescue TomlRB::Error => e
+      raise ParseError, "invalid TOML in #{path}: #{e.message}"
+    end
+
+    private_class_method :parse
 
     def self.ensure_exists(path)
       return if File.exist?(path)
