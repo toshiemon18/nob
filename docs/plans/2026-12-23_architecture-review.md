@@ -1,7 +1,7 @@
 ---
 title: アーキテクチャレビューと修正方針
 slug: architecture-review
-status: reviewing
+status: done
 created: 2026-12-23
 updated: 2026-12-23
 ---
@@ -105,11 +105,11 @@ Nob::Vault.write(path, content, on_existing: :error | :backup | :replace, now:)
 
 方針: 構成図を合わせ、TUI は未実装と明記する。
 
-### 見送り: RBS の扱い
+### RBS をやめる（2026-12-23 に決定）
 
-`cli/sig/` は実装と同期しているが、`untyped` が多く、型検査もしていない。steep を入れるか、`sig/` をやめるかは、開発の進め方の判断になる。今回は変えない。
+`cli/sig/` は typeprof で生成していたが、`untyped` が多く、型検査にも使っていなかった。一方で、`lib/` を変えるたびに作り直す手間がかかり、typeprof が 0.31.1 から 0.33.2 に上がると出力の形式が変わって全ファイルに差分が出る。得るものが手間に見合わないので、型検査は導入せず、`cli/sig/`、`generate:typesig`、typeprof への依存を消す。
 
-なお、dependabot の更新で `Gemfile.lock` の typeprof が 0.33.2 に上がり、出力の形式が変わった。`generate:typesig` を実行すると、`sig/` の全ファイルに差分が出る。修正の PR に混ざらないように、今回の `sig/` はコミット済みのファイルと同じ 0.31.1 で生成した。0.33.2 での作り直しは、`sig/` を続けると決めたときに単独の PR で行う。
+メソッドの型は、今までどおり必要なところにコメントで書く（`# (String) -> String`）。型検査を入れたくなったら、そのときに道具から選び直す。
 
 ## PR の単位
 
@@ -124,8 +124,12 @@ Nob::Vault.write(path, content, on_existing: :error | :backup | :replace, now:)
 | R5 | `perf/path-link-index` | #39 |
 | R6 | `feature/nvim-timeout` | #40 |
 | R7 | `docs/design-sync` | #41 |
+| `Links` から `Vault` への依存をなくす（R3 の議論から） | `refactor/name-normalizer` | #43 |
+| RBS をやめる | `chore/drop-rbs` | #44 |
 
-推奨するマージの順番は R1 → R2 → R3 → R4 で、残りはいつでもよい。フェーズ 2 の前に R3 までを済ませる。
+R1〜R7 と #43 は 2026-12-23 にすべてマージした。
+
+#43 では、名前の照合用の正規化（`Vault.name_key`）を `Nob::NameNormalizer` に切り出した。`Links::Resolver` はファイルシステムに触れない設計なのに、このためだけに `Vault` に依存していた。
 
 ## 確認したこと
 

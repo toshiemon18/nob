@@ -80,7 +80,6 @@ nob/
         version.rb
     exe/
       nob                 # 実行可能ファイル
-    sig/                  # RBS（typeprof で生成）
     spec/                 # テスト
     nob.gemspec
   lua/nob/              # Neovim プラグイン（init / config / cli / link）

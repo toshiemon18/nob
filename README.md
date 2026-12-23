@@ -118,13 +118,11 @@ nob のエラー（`Error: `）と警告（`Warning: `）は `vim.notify` で出
 mise run test              # RSpec
 mise run lint              # rubyfmt --check
 mise run fix               # rubyfmt で整形
-mise run generate:typesig  # typeprof で cli/sig/ を再生成
 mise run test:nvim         # Neovim プラグインのテスト（mini.test）
 ```
 
-- CLI のタスク（`test` / `lint` / `fix` / `generate:typesig`）はルートから呼べて、`cli/` の中で動きます。
+- CLI のタスク（`test` / `lint` / `fix`）はルートから呼べて、`cli/` の中で動きます。
 - フォーマッタは rubyfmt です。CI でも `rubyfmt --check` を実行します。
-- `cli/sig/` の RBS は typeprof の生成物です。手で編集せず、`generate:typesig` で作り直してください。型検査（steep など）はまだ導入していません。
 - `test:nvim` は初回に mini.nvim を `deps/` へ取ってきて、`nvim --headless` で `tests/` を走らせます。Neovim 0.10 以上と、`cli/` での `bundle install` が要ります（テストの一部はこのリポジトリの nob を動かします）。
 - 機能単位の開発記録は `docs/plans/`、設計判断は `docs/adr/` にあります。
 
