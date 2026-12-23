@@ -63,11 +63,11 @@ ADR 0002 は「ユーザーが直せるエラーはラップする」と決め�
 
 `create` と `daily` が、存在の確認、バックアップ、書き込み、結果の組み立てを別々に持つ。どちらも「バックアップへ移動 → 書き込み」の順なので、書き込みに失敗すると（`ENOSPC` で再現）元のパスからノートが消え、バックアップの場所も表示されない。内容はバックアップに残る。
 
-方針: 書き込みの手順を `Nob::NoteWriter` に移す。
+方針: 書き込みの手順を `Nob::Vault.write` にまとめる。
 
 ```ruby
-Nob::NoteWriter.write(path, content, on_existing: :error | :backup | :replace, now:)
-# => Result(status: :created | :recreated, path:, backup_path:)
+Nob::Vault.write(path, content, on_existing: :error | :backup | :replace, now:)
+# => WriteResult(status: :created | :recreated, path:, backup_path:)
 ```
 
 - `:backup` は、同じディレクトリの一時ファイルに書き終えてから、元のノートをバックアップに移し、一時ファイルを rename する。一時ファイルは隠しファイルにして、vault の走査に入らないようにする
@@ -75,6 +75,11 @@ Nob::NoteWriter.write(path, content, on_existing: :error | :backup | :replace, n
 - 「中身があれば触らない」（`daily`）とテンプレートの選び方は、コマンドごとに違うので CLI に残す
 - `:replace`（0 バイトのデイリーノート）は失う内容がないので、今までどおり直接書く。symlink もそのまま保つ
 - コマンドごとのクラスには分けない。今の規模では層が増えるだけになる
+- 単純な書き込みと `backup` は private にし、書き込み口を `Vault.write` だけにする
+- 置き場所の検討（#37 のレビュー）
+  - 最初は `Nob::NoteWriter` に分けた。しかし `Vault.write` と `Vault.backup` が公開のまま残り、安全な手順を通らずに書き込めるので、`Vault` に統合した
+  - `Vault::Writer` や `NoteReader` には分けない。書き込みは private メソッド数個に収まり、読み込みは数行しかない。入口が `Vault.write` なら、あとから切り出しても呼び出し側は変わらない
+  - 分割を考え直す目安: 書き込みの方式が増える（追記、frontmatter の部分更新など）、または `Vault` の一部だけを直す変更のたびに無関係な箇所まで読む必要が出る
 
 ### R4. タイトルの決め方が入口で違う（優先度: 中、再現）
 
@@ -127,4 +132,4 @@ Nob::NoteWriter.write(path, content, on_existing: :error | :backup | :replace, n
 - R1、R2、R4: 追加したテストが、変更前のコードで失敗する
 - R3: 書き込みの失敗とバックアップの衝突で、元のノートが残り、一時ファイルが残らない
 - R5: 約 87 万件のランダムな入力で旧実装と結果が一致する。1 万ファイル、1,000 リンクで 3.2 秒 → 0.011 秒
-- 7 つのブランチをすべてマージした状態で競合がなく、RSpec 348 件と mini.test 30 件が成功する
+- R3 を `Vault.write` に統合する前の時点で、7 つのブランチをすべてマージした状態で競合がなく、RSpec 348 件と mini.test 30 件が成功する
