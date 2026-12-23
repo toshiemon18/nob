@@ -125,7 +125,7 @@ Nob::Vault.write(path, content, on_existing: :error | :backup | :replace, now:)
 | R6 | `feature/nvim-timeout` | #40 |
 | R7 | `docs/design-sync` | #41 |
 | `Links` から `Vault` への依存をなくす（R3 の議論から） | `refactor/name-normalizer` | #43 |
-| RBS をやめる | `chore/drop-rbs` | |
+| RBS をやめる | `chore/drop-rbs` | #44 |
 
 R1〜R7 と #43 は 2026-12-23 にすべてマージした。
 
