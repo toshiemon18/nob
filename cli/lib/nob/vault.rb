@@ -1,6 +1,7 @@
 require "date"
 require "fileutils"
 require "front_matter_parser"
+require "securerandom"
 
 module Nob
   module Vault
@@ -44,9 +45,67 @@ module Nob
 
     def self.size(path) = File.size(path)
 
-    def self.write(path, content)
+    # 書き込みの結果
+    # @!attribute status      :created / :recreated
+    # @!attribute path        書き込んだファイルの絶対パス
+    # @!attribute backup_path 元のファイルの移動先。バックアップしなければ nil
+    WriteResult = Data.define(:status, :path, :backup_path)
+
+    # ノートを書き込む。ディレクトリがなければ作る
+    # @param on_existing [Symbol] すでにファイルがあるとき
+    #   :error   エラーにする
+    #   :backup  元のファイルをバックアップに移してから置き換える
+    #   :replace バックアップせずに上書きする
+    # (String, String, on_existing: Symbol, now: Time) -> WriteResult
+    def self.write(path, content, on_existing:, now:)
+      unless exists?(path)
+        write_file(path, content)
+        return WriteResult.new(status: :created, path: path, backup_path: nil)
+      end
+
+      backup_path = nil
+      case on_existing
+      when :error
+        raise Nob::Error, "Note already exists: #{path}"
+      when :backup
+        backup_path = replace_with_backup(path, content, now: now)
+      when :replace
+        write_file(path, content)
+      else
+        raise ArgumentError, "unknown on_existing: #{on_existing.inspect}"
+      end
+
+      WriteResult.new(status: :recreated, path: path, backup_path: backup_path)
+    end
+
+    def self.write_file(path, content)
       FileUtils.mkdir_p(File.dirname(path))
       File.write(path, content)
+    end
+
+    # 新しい内容を書き終えてから元のファイルを動かす。書き込みに失敗しても、元のファイルは元のパスに残る
+    # 一時ファイルは、rename で済むように同じディレクトリに置き、vault の走査に入らないように隠しファイルにする
+    def self.replace_with_backup(path, content, now:)
+      temp = File.join(File.dirname(path), ".nob-#{SecureRandom.hex(8)}.tmp")
+      write_file(temp, content)
+      backup_path = backup(path, now: now)
+      File.rename(temp, path)
+      backup_path
+    ensure
+      FileUtils.rm_f(temp) if temp
+    end
+
+    def self.backup(path, now:)
+      timestamp = now.strftime("%Y%m%d-%H%M%S")
+      ext = File.extname(path)
+      base = File.basename(path, ext)
+      backup_path = File.join(File.dirname(path), "#{base}.backup-#{timestamp}#{ext}")
+      if File.exist?(backup_path)
+        raise Nob::Error, "backup target already exists: #{backup_path}"
+      end
+
+      FileUtils.mv(path, backup_path)
+      backup_path
     end
 
     def self.list(vault, prefix: nil)
@@ -115,19 +174,6 @@ module Nob
       notes.select { |rel| name_key(File.basename(rel, ".md")) == key }
     end
 
-    def self.backup(path, now: Time.now)
-      timestamp = now.strftime("%Y%m%d-%H%M%S")
-      ext = File.extname(path)
-      base = File.basename(path, ext)
-      backup_path = File.join(File.dirname(path), "#{base}.backup-#{timestamp}#{ext}")
-      if File.exist?(backup_path)
-        raise Nob::Error, "backup target already exists: #{backup_path}"
-      end
-
-      FileUtils.mv(path, backup_path)
-      backup_path
-    end
-
     # ファイルを UTF-8 として読む。既定の外部エンコーディング（LANG）には左右されない。先頭の BOM は除く
     def self.read(path)
       text = File.read(path, encoding: "BOM|UTF-8")
@@ -181,6 +227,15 @@ module Nob
       end
     end
 
-    private_class_method :normalize_prefix, :validate_base!, :within?, :realpath_existing, :glob_files
+    private_class_method(
+      :normalize_prefix,
+      :validate_base!,
+      :within?,
+      :realpath_existing,
+      :glob_files,
+      :write_file,
+      :replace_with_backup,
+      :backup
+    )
   end
 end
