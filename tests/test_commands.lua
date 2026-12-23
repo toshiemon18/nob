@@ -63,6 +63,15 @@ T[":NobCreate"]["creates the note at the vault root and opens it, taking the who
   eq(child.api.nvim_buf_get_lines(0, 0, 2, false)[2], "title: 会議 メモ")
 end
 
+T[":NobCreate"]["takes a title that looks like an option as the title"] = function()
+  for _, title in ipairs({ "--force", "-t memo", "--dir=x" }) do
+    child.cmd("NobCreate " .. title)
+
+    eq(messages_at(levels.ERROR), {})
+    eq(buffer_name(), vault .. "/" .. title .. ".md")
+  end
+end
+
 T[":NobCreate"]["notifies the error and stays in the buffer when the note already exists"] = function()
   vim.fn.writefile({ "old" }, vault .. "/Dup.md")
 

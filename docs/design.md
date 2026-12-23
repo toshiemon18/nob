@@ -462,7 +462,7 @@ nob create --link '[[New#見出し|別名]]' --from daily/2024-03-27.md [--print
 | コマンド | Lua API | 振る舞い |
 |---|---|---|
 | `:NobDaily` | `require("nob").daily()` | `nob daily --print-path` の出力を `:edit` |
-| `:NobCreate {title}` | `require("nob").create(title)` | `nob create {title} --print-path` の出力を `:edit`。vault 直下に作る |
+| `:NobCreate {title}` | `require("nob").create(title)` | `nob create --print-path -- {title}` の出力を `:edit`。vault 直下に作る。`-` で始まる {title} もタイトルとして扱う |
 | `:NobFollow` | `require("nob").follow()` | カーソル下のリンクへジャンプする |
 
 `:NobFollow` はカーソル位置を含む `[[...]]` か `![[...]]` を `nob resolve <link> --from <バッファのパス>` に渡し（名前のないバッファでは `--from` を省く）、出力の行数で分ける。
