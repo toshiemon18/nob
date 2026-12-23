@@ -1,0 +1,8 @@
+# TypeProf 0.31.1
+
+# lib/nob/name_normalizer.rb
+module Nob
+  module Nob::NameNormalizer
+    def self.normalize: (untyped) -> untyped
+  end
+end
